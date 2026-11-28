@@ -228,6 +228,9 @@ namespace ColourClash
                 throw new ArgumentException($"unknown character set '{name}' (run 'charset' for the list)");
 
             var output = Path.GetFullPath(arguments.Value("output") ?? $"{characterSet.Name}.png");
+            var folder = Path.GetDirectoryName(output);
+            if (!string.IsNullOrEmpty(folder))
+                Directory.CreateDirectory(folder);
             if (!ImageTools.SaveImage(characterSet.ToTileSheet(), output, ImageSaveFormat.Png))
             {
                 Console.Error.WriteLine($"cannot write {output}");
