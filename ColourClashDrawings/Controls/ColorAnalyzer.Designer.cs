@@ -66,6 +66,14 @@
             btnReduceColors = new Button();
             tpMainIndexed = new TabPage();
             gbVgaTransform = new GroupBox();
+            gbAsciiTransform = new GroupBox();
+            lblAsciiPalette = new Label();
+            cbAsciiPalette = new ComboBox();
+            lblAsciiMetric = new Label();
+            cbAsciiMetric = new ComboBox();
+            lblAsciiDiffusion = new Label();
+            nudAsciiDiffusion = new NumericUpDown();
+            btnReduceColorsAscii = new Button();
             brnReduceColorsVGA = new Button();
             gbEgaTransform = new GroupBox();
             btnReduceColorsEga = new Button();
@@ -205,6 +213,8 @@
             gbMeanTransform.SuspendLayout();
             tpMainIndexed.SuspendLayout();
             gbVgaTransform.SuspendLayout();
+            gbAsciiTransform.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)nudAsciiDiffusion).BeginInit();
             gbEgaTransform.SuspendLayout();
             gbCgaTransform.SuspendLayout();
             gbHerculeTransform.SuspendLayout();
@@ -647,17 +657,102 @@
             // 
             // tpMainIndexed
             // 
+            tpMainIndexed.Controls.Add(gbAsciiTransform);
             tpMainIndexed.Controls.Add(gbVgaTransform);
             tpMainIndexed.Controls.Add(gbEgaTransform);
             tpMainIndexed.Controls.Add(gbCgaTransform);
             tpMainIndexed.Controls.Add(gbHerculeTransform);
+            tpMainIndexed.AutoScroll = true;
             tpMainIndexed.Location = new Point(4, 24);
             tpMainIndexed.Name = "tpMainIndexed";
             tpMainIndexed.Padding = new Padding(3);
             tpMainIndexed.Size = new Size(311, 491);
             tpMainIndexed.TabIndex = 4;
-            tpMainIndexed.Text = "Indexed";
+            tpMainIndexed.Text = "IBM";
             tpMainIndexed.UseVisualStyleBackColor = true;
+            // 
+            // gbAsciiTransform
+            // 
+            gbAsciiTransform.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            gbAsciiTransform.Controls.Add(lblAsciiPalette);
+            gbAsciiTransform.Controls.Add(cbAsciiPalette);
+            gbAsciiTransform.Controls.Add(lblAsciiMetric);
+            gbAsciiTransform.Controls.Add(cbAsciiMetric);
+            gbAsciiTransform.Controls.Add(lblAsciiDiffusion);
+            gbAsciiTransform.Controls.Add(nudAsciiDiffusion);
+            gbAsciiTransform.Controls.Add(btnReduceColorsAscii);
+            gbAsciiTransform.Location = new Point(3, 497);
+            gbAsciiTransform.Name = "gbAsciiTransform";
+            gbAsciiTransform.Size = new Size(299, 180);
+            gbAsciiTransform.TabIndex = 20;
+            gbAsciiTransform.TabStop = false;
+            gbAsciiTransform.Text = "ASCII";
+            // 
+            // lblAsciiPalette
+            // 
+            lblAsciiPalette.AutoSize = true;
+            lblAsciiPalette.Location = new Point(12, 27);
+            lblAsciiPalette.Name = "lblAsciiPalette";
+            lblAsciiPalette.Size = new Size(43, 15);
+            lblAsciiPalette.TabIndex = 0;
+            lblAsciiPalette.Text = "Palette";
+            // 
+            // cbAsciiPalette
+            // 
+            cbAsciiPalette.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbAsciiPalette.FormattingEnabled = true;
+            cbAsciiPalette.Location = new Point(124, 24);
+            cbAsciiPalette.Name = "cbAsciiPalette";
+            cbAsciiPalette.Size = new Size(166, 23);
+            cbAsciiPalette.TabIndex = 1;
+            // 
+            // lblAsciiMetric
+            // 
+            lblAsciiMetric.AutoSize = true;
+            lblAsciiMetric.Location = new Point(12, 56);
+            lblAsciiMetric.Name = "lblAsciiMetric";
+            lblAsciiMetric.Size = new Size(61, 15);
+            lblAsciiMetric.TabIndex = 2;
+            lblAsciiMetric.Text = "Algorithm";
+            // 
+            // cbAsciiMetric
+            // 
+            cbAsciiMetric.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbAsciiMetric.FormattingEnabled = true;
+            cbAsciiMetric.Location = new Point(124, 53);
+            cbAsciiMetric.Name = "cbAsciiMetric";
+            cbAsciiMetric.Size = new Size(166, 23);
+            cbAsciiMetric.TabIndex = 3;
+            // 
+            // lblAsciiDiffusion
+            // 
+            lblAsciiDiffusion.AutoSize = true;
+            lblAsciiDiffusion.Location = new Point(12, 85);
+            lblAsciiDiffusion.Name = "lblAsciiDiffusion";
+            lblAsciiDiffusion.Size = new Size(88, 15);
+            lblAsciiDiffusion.TabIndex = 4;
+            lblAsciiDiffusion.Text = "Error diffusion";
+            // 
+            // nudAsciiDiffusion
+            // 
+            nudAsciiDiffusion.DecimalPlaces = 2;
+            nudAsciiDiffusion.Increment = new decimal(new int[] { 1, 0, 0, 65536 });
+            nudAsciiDiffusion.Location = new Point(124, 82);
+            nudAsciiDiffusion.Maximum = new decimal(new int[] { 1, 0, 0, 0 });
+            nudAsciiDiffusion.Name = "nudAsciiDiffusion";
+            nudAsciiDiffusion.Size = new Size(65, 23);
+            nudAsciiDiffusion.TabIndex = 5;
+            // 
+            // btnReduceColorsAscii
+            // 
+            btnReduceColorsAscii.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            btnReduceColorsAscii.Location = new Point(6, 117);
+            btnReduceColorsAscii.Name = "btnReduceColorsAscii";
+            btnReduceColorsAscii.Size = new Size(287, 48);
+            btnReduceColorsAscii.TabIndex = 6;
+            btnReduceColorsAscii.Text = "Process";
+            btnReduceColorsAscii.UseVisualStyleBackColor = true;
+            btnReduceColorsAscii.Click += btnReduceColorsAscii_Click;
             // 
             // gbVgaTransform
             // 
@@ -1835,6 +1930,9 @@
             gbMeanTransform.ResumeLayout(false);
             tpMainIndexed.ResumeLayout(false);
             gbVgaTransform.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)nudAsciiDiffusion).EndInit();
+            gbAsciiTransform.ResumeLayout(false);
+            gbAsciiTransform.PerformLayout();
             gbEgaTransform.ResumeLayout(false);
             gbCgaTransform.ResumeLayout(false);
             gbCgaTransform.PerformLayout();
@@ -1995,6 +2093,14 @@
         private GroupBox gbMeanTransform;
         private GroupBox gbHsvTransform;
         private GroupBox gbVgaTransform;
+        private GroupBox gbAsciiTransform;
+        private Label lblAsciiPalette;
+        private ComboBox cbAsciiPalette;
+        private Label lblAsciiMetric;
+        private ComboBox cbAsciiMetric;
+        private Label lblAsciiDiffusion;
+        private NumericUpDown nudAsciiDiffusion;
+        private Button btnReduceColorsAscii;
         private GroupBox gbEgaTransform;
         private GroupBox gbCgaTransform;
         private GroupBox gbHerculeTransform;

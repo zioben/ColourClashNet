@@ -4,7 +4,7 @@
 A .NET 10 toolkit to convert modern images into pictures displayable by retro computers and consoles,
 using color quantization, palette reduction, hardware specific video mode emulation and dithering.
 
-![Alt text](./Images/ColourClash.jpg?raw=true)
+![Alt text](./Images/Readme/ColourClash.jpg?raw=true)
 
 ## Purposes
 These tools can be used to create displayable images for old computer video modes, using various color reduction algorithms, color quantization, and dithering.
@@ -177,7 +177,7 @@ Quantized channels replicate their high bits into the low bits, so the full inte
 
 | Original Image (22000 colors) | 5-6-5 Quantization | 4-4-4 Quantization | 3-3-3 Quantization | 1-1-1 Quantization |
 |-:|-|-|-|-|
-|![Alt text](./Images/Original.png?raw=true)|![Alt text](./Images/Q_565.png?raw=true)|![Alt text](./Images/Q_444.png?raw=true)|![Alt text](./Images/Q_333.png?raw=true)|![Alt text](./Images/Q_111.png?raw=true)|
+|![Alt text](./Images/Readme/Original.png?raw=true)|![Alt text](./Images/Readme/Q_565.png?raw=true)|![Alt text](./Images/Readme/Q_444.png?raw=true)|![Alt text](./Images/Readme/Q_333.png?raw=true)|![Alt text](./Images/Readme/Q_111.png?raw=true)|
 
 ### Color distance
 The metric used to find the nearest palette color is selectable (`ColorDistanceEvaluationMode`):
@@ -197,7 +197,7 @@ producing a scanline-like blend between the dithered and the plain result.
 
 | 16 Color Image Without Dithering | 2x2 Ordered Dithering | 4x4 Ordered Dithering | Floyd Steinberg Dithering | Jarvis, Judice and Ninke Dithering |
 |-:|-|-|-|-|
-|![Alt text](./Images/Dith_None.png?raw=true)|![Alt text](./Images/Dith_Ordered1.png?raw=true)|![Alt text](./Images/Dith_Ordered2.png?raw=true)|![Alt text](./Images/Dith_FS_HI.png?raw=true)|![Alt text](./Images/Dith_JN.png?raw=true)|
+|![Alt text](./Images/Readme/Dith_None.png?raw=true)|![Alt text](./Images/Readme/Dith_Ordered1.png?raw=true)|![Alt text](./Images/Readme/Dith_Ordered2.png?raw=true)|![Alt text](./Images/Readme/Dith_FS_HI.png?raw=true)|![Alt text](./Images/Readme/Dith_JN.png?raw=true)|
 
 ### Color Reduction
 There are lots of classic color reduction algorithms. The majority simply reduce the number of colors, while others try also to adapt the source image according to the system screen mode limitations.
@@ -236,19 +236,19 @@ Notes on some modes:
 | | | |
 |-:|-|-|
 |Original Image (22000 colors)|||
-|![Alt text](./Images/Original.png?raw=true)|||
+|![Alt text](./Images/Readme/Original.png?raw=true)|||
 |SVGA 256 Colors|VGA 256 Colors| EGA 16 Colors|
-|![Alt text](./Images/Alg_SVGA.png?raw=true)|![Alt text](./Images/Alg_VGA.png?raw=true)|![Alt text](./Images/Alg_EGA.png?raw=true)|
+|![Alt text](./Images/Readme/Alg_SVGA.png?raw=true)|![Alt text](./Images/Readme/Alg_VGA.png?raw=true)|![Alt text](./Images/Readme/Alg_EGA.png?raw=true)|
 |AMIGA HAM8 Mode | AMIGA HAM6 Mode| AMIGA OCS 16 Colors with Copper |
-|![Alt text](./Images/Alg_HAM8.png?raw=true)|![Alt text](./Images/Alg_Ham6.png?raw=true)|![Alt text](./Images/Alg_Amiga_Copper.png?raw=true)|
+|![Alt text](./Images/Readme/Alg_HAM8.png?raw=true)|![Alt text](./Images/Readme/Alg_Ham6.png?raw=true)|![Alt text](./Images/Readme/Alg_Amiga_Copper.png?raw=true)|
 |ATARI STE 16 Colors | ATARI ST 16 Colors||
-|![Alt text](./Images/Alg_STE.png?raw=true)|![Alt text](./Images/Alg_ST.png?raw=true)||
+|![Alt text](./Images/Readme/Alg_STE.png?raw=true)|![Alt text](./Images/Readme/Alg_ST.png?raw=true)||
 |Commodore 64 HiRes Mode|Commodore 64 LoRes Mode||
-|![Alt text](./Images/Alg_C641.png?raw=true)|![Alt text](./Images/Alg_C642.png?raw=true)||
+|![Alt text](./Images/Readme/Alg_C641.png?raw=true)|![Alt text](./Images/Readme/Alg_C642.png?raw=true)||
 |Zx Spectrum|Zx Spectrum Alternative||
-|![Alt text](./Images/Alg_ZX.png?raw=true)|![Alt text](./Images/Alg_ZX2.png?raw=true)||
+|![Alt text](./Images/Readme/Alg_ZX.png?raw=true)|![Alt text](./Images/Readme/Alg_ZX2.png?raw=true)||
 |Amstrad CPC Mode0|Amstrad CPC Mode1|Amstrad CPC Mode2|
-|![Alt text](./Images/Alg_Amst0.png?raw=true)|![Alt text](./Images/Alg_Amst2.png?raw=true)|![Alt text](./Images/Alg_Amst3.png?raw=true)|
+|![Alt text](./Images/Readme/Alg_Amst0.png?raw=true)|![Alt text](./Images/Readme/Alg_Amst2.png?raw=true)|![Alt text](./Images/Readme/Alg_Amst3.png?raw=true)|
 
 ### Text art
 `ColorTransformAsciiArt` (options `AsciiArtOptions`, `$type` `AsciiArt`) splits the image into cells of the glyph size and
@@ -272,6 +272,9 @@ The foreground and background errors are independent, so the search is exact and
 - Codes are the ones of the screen memory: Commodore screen codes, Atari internal codes, PC and ASCII codes.
 - The C64 text modes run the conversion with the PETSCII set, the C64 palette and one shared background
   (`C64Options.TextMetric`, `C64Options.TextErrorDiffusion`).
+- **Application**: the **IBM** tab has an **ASCII** group for 8 bit ASCII (code page 437): palette *Mono*
+  (white on black) or *CGA 16 colors* (two per character), algorithm (*Pixel*, *Luminance*, *Blurred*), error diffusion
+  and *Process*; the **Text** tab shows every option of the transformation (any character set).
 - **Export** (`TextScreen.Save`, pipeline step `ExportText`, button *Save text...* in the **Text** tab of the application):
   `.txt` UTF-8 text, `.ans` ANSI art (16 colors, code page 437 bytes for the CP437 set, UTF-8 otherwise),
   `.bin` C64 screen data (1000 screen codes, 1000 color RAM values, background color).
@@ -284,7 +287,7 @@ The foreground and background errors are independent, so the search is exact and
 | | | |
 |-|-|-|
 |C64 PETSCII text mode, 40x25|PC CP437, 16 colors, blurred metric, 40x25|ASCII, white on black, blurred metric|
-|![C64 PETSCII](./Images/Text_C64_Petscii.png?raw=true)|![PC ANSI](./Images/Text_PC_Cp437.png?raw=true)|![ASCII](./Images/Text_Ascii.png?raw=true)|
+|![C64 PETSCII](./Images/Readme/Text_C64_Petscii.png?raw=true)|![PC ANSI](./Images/Readme/Text_PC_Cp437.png?raw=true)|![ASCII](./Images/Readme/Text_Ascii.png?raw=true)|
 
 ### Blob extraction
 `ColourClashProcessing.Blob.Blob` extracts sprites from a sprite sheet:
