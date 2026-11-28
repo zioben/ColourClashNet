@@ -1,0 +1,23 @@
+// Atari 8 bit text mode: 40x24 ATASCII characters in two shades of blue.
+{
+  "Version": 1,
+  "Name": "Atari ATASCII",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 140, "Width": 320, "Height": 192 },
+    {
+      "$type": "Transform",
+      "Options": {
+        "$type": "AsciiArt",
+        "CharacterSet": "Atascii",
+        "Palette": "Atari",
+        "ColorMode": "FixedColors",
+        "ForegroundColor": "#6CA0DC",
+        "BackgroundColor": "#004A8E",
+        "ErrorMetric": "Blurred"
+      }
+    },
+    { "$type": "Save", "File": "output/atari-atascii.png" }
+  ]
+}

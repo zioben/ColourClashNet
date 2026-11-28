@@ -50,6 +50,10 @@ jobs:
       - name: Run sample pipelines
         run: dotnet run --project ColourClash/ColourClash.csproj --configuration Release --no-build -- run ColourClash/PipelineExamples
 
+      # A built-in character set written as an editable tile sheet with its descriptor
+      - name: Export a character set
+        run: dotnet run --project ColourClash/ColourClash.csproj --configuration Release --no-build -- charset PetsciiUpper --output ColourClash/PipelineExamples/output/petscii-upper.png
+
       - name: Upload sample results
         if: always()
         uses: actions/upload-artifact@v4

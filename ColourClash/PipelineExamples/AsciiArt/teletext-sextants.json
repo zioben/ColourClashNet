@@ -1,0 +1,13 @@
+// Teletext style mosaics: 40x25 cells of 2x3 blocks, 8 digital colors.
+{
+  "Version": 1,
+  "Name": "Teletext mosaics",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 240, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 60, "Width": 240, "Height": 225 },
+    { "$type": "Transform", "Options": { "$type": "AsciiArt", "CharacterSet": "Sextants", "Palette": "Digital8" } },
+    { "$type": "Save", "File": "output/teletext-sextants.png" },
+    { "$type": "ExportText", "File": "output/teletext-sextants.txt" }
+  ]
+}

@@ -1,6 +1,7 @@
 ﻿using ColourClashNet.Color.Conversion;
 using ColourClashNet.Color.Tile;
 using ColourClashNet.Imaging;
+using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
 using System;
 using System.Collections.Generic;
@@ -17,8 +18,11 @@ namespace ColourClashNet.Color.Transformation
     /// <para/>
     /// The image is mapped to the C64 palette (base or enhanced), then split into tiles that are color-reduced
     /// independently, emulating the per-cell color limits of the VIC-II. Multicolor modes work at half horizontal resolution.
+    /// <para/>
+    /// The text modes replace every 8x8 cell with a PETSCII character (nested <see cref="ColorTransformAsciiArt"/>):
+    /// one background for the whole screen, one foreground per cell; <see cref="Screen"/> holds the screen and color RAM.
     /// </summary>
-    public class ColorTransformCbm64 : ColorTransformBase<C64Options>
+    public class ColorTransformCbm64 : ColorTransformBase<C64Options>, ITextScreenSource
     {
         static readonly string sC = nameof(ColorTransformCbm64);
 
@@ -68,6 +72,14 @@ namespace ColourClashNet.Color.Transformation
             /// Debug with c64 enhanced palette colors
             /// </summary>
             DebugEnhancedPalette,
+            /// <summary>
+            /// Text mode with the ROM upper case and graphics PETSCII set: 8x8 cells, one shared background, one foreground per cell
+            /// </summary>
+            TextPetsciiUpper,
+            /// <summary>
+            /// Text mode with the ROM lower and upper case PETSCII set
+            /// </summary>
+            TextPetsciiLower,
         }
 
 
@@ -77,9 +89,10 @@ namespace ColourClashNet.Color.Transformation
 
 
 
-        // C64 hardware palette (VIC-II, 16 colors)
-        Palette basePalette = new Palette().Create(
-                new List<int>
+        /// <summary>
+        /// The 16 colors of the VIC-II, in hardware order (index = C64 color code).
+        /// </summary>
+        public static IReadOnlyList<int> HardwarePalette { get; } = new List<int>
                 {
                     0x00_00_00_00,
                     0x00_FF_FF_FF,
@@ -97,7 +110,13 @@ namespace ColourClashNet.Color.Transformation
                     0x00_AC_EA_88,
                     0x00_7C_70_DA,
                     0x00_AB_AB_AB,
-                });
+                };
+
+        // C64 hardware palette (VIC-II, 16 colors)
+        readonly Palette basePalette = new Palette().Create(HardwarePalette);
+
+        /// <inheritdoc/>
+        public TextScreen? Screen { get; private set; }
 
         // Base palette plus the mean of color pairs with similar brightness (simulated by dithering/interlace)
         Palette enhancedPalette = new();
@@ -236,17 +255,48 @@ namespace ColourClashNet.Color.Transformation
         }
 
         /// <summary>
+        /// Text modes: PETSCII characters with the C64 palette, one background shared by the whole screen.
+        /// </summary>
+        ColorTransformResult ToText(BuiltInCharacterSet characterSet, CancellationToken token)
+        {
+            string sM = nameof(ToText);
+            var textOptions = Options.InheritCommon(new AsciiArtOptions
+            {
+                CharacterSet = characterSet,
+                Palette = TextPalette.C64,
+                ColorMode = TextColorMode.SharedBackground,
+                AutoBackground = true,
+                ErrorMetric = Options.TextMetric,
+                ErrorDiffusion = Options.TextErrorDiffusion,
+            });
+            LogDebug(sC, sM, $"{Type} : {Options.VideoMode} : {characterSet}, {textOptions.ErrorMetric}");
+            var text = ForwardEventsFrom(new ColorTransformAsciiArt { Options = textOptions });
+            var result = text.Process(ImageSource, null, token);
+            if (result == null || !result.IsSuccess || result.DataOut == null)
+                return ColorTransformResult.CreateErrorResultFrom(sC, sM, ImageSource, $"{Type} : {Options.VideoMode} conversion failed", result);
+            Screen = text.Screen;
+            return ColorTransformResult.CreateValidResult(ImageSource, result.DataOut);
+        }
+
+        /// <summary>
         /// Runs the conversion for the selected video mode. Dithering is handled internally.
         /// </summary>
         protected override ColorTransformResult ExecuteTransform(CancellationToken token = default)
         {
             string sM = nameof(ExecuteTransform);
             BypassDithering = true;
+            Screen = null;
             try
             {
                 ColorTransformResult result;
                 switch (Options.VideoMode)
                 {
+                    case C64VideoMode.TextPetsciiUpper:
+                        result = ToText(BuiltInCharacterSet.PetsciiUpper, token);
+                        break;
+                    case C64VideoMode.TextPetsciiLower:
+                        result = ToText(BuiltInCharacterSet.PetsciiLower, token);
+                        break;
                     case C64VideoMode.DebugEnhancedPalette:
                         result = ToDebugImage(ImageSource, enhancedPalette, token);
                         break;

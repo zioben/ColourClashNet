@@ -1,0 +1,25 @@
+// Sinclair ZX81: 32x24 characters, black on white, block graphics and inverse characters, error diffusion.
+{
+  "Version": 1,
+  "Name": "ZX81",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 256, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 100, "Width": 256, "Height": 192 },
+    {
+      "$type": "Transform",
+      "Options": {
+        "$type": "AsciiArt",
+        "CharacterSet": "Zx81",
+        "Palette": "Mono",
+        "ColorMode": "FixedColors",
+        "ForegroundColor": "#000000",
+        "BackgroundColor": "#FFFFFF",
+        "ErrorMetric": "Luminance",
+        "ErrorDiffusion": 0.8
+      }
+    },
+    { "$type": "Save", "File": "output/zx81.png" },
+    { "$type": "ExportText", "File": "output/zx81.txt" }
+  ]
+}

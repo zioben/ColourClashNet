@@ -1,0 +1,12 @@
+// PC ANSI art: 80 columns of code page 437 characters (as many rows as the photo needs), 16 colors, two colors per character.
+{
+  "Version": 1,
+  "Name": "PC ANSI art",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Average" },
+    { "$type": "Transform", "Options": { "$type": "AsciiArt", "CharacterSet": "Cp437", "Palette": "Cga16", "ErrorMetric": "Blurred" } },
+    { "$type": "Save", "File": "output/pc-ansi.png" },
+    { "$type": "ExportText", "File": "output/pc-ansi.ans" }
+  ]
+}

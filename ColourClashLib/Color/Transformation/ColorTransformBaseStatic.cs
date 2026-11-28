@@ -53,6 +53,7 @@ namespace ColourClashNet.Color.Transformation
                 AmigaOptions o => new ColorTransformCbmAmiga { Options = o },
                 CpcOptions o => new ColorTransformAmstradCPC { Options = o },
                 ZxOptions o => new ColorTransformZxSpectrum { Options = o },
+                AsciiArtOptions o => new ColorTransformAsciiArt { Options = o },
                 _ => throw new ArgumentOutOfRangeException(sMethod, $"Options {options.GetType().Name} not supported"),
             };
         }

@@ -1,5 +1,6 @@
 using ColourClashNet.Color.Transformation;
 using ColourClashNet.Imaging;
+using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
 using ColourClashProcessing.Blob;
 using System;
@@ -108,6 +109,7 @@ namespace ColourClashNet.Pipeline
             var chrono = Stopwatch.StartNew();
             var stepResults = new List<PipelineStepResult>();
             var image = input;
+            lastScreen = null;
 
             var errors = pipeline?.Validate().ToList() ?? new List<string> { "pipeline is missing" };
             if (errors.Count > 0)
@@ -188,6 +190,9 @@ namespace ColourClashNet.Pipeline
         public Task<PipelineResult> RunAsync(PipelineDefinition pipeline, ImageData? input = null, CancellationToken token = default)
             => Task.Run(() => Run(pipeline, input, token), token);
 
+        // Text screen of the last transformation that produced one, for the ExportText steps
+        TextScreen? lastScreen;
+
         /// <summary>
         /// Runs one step.
         /// </summary>
@@ -253,10 +258,15 @@ namespace ColourClashNet.Pipeline
                     }
                 case TransformStep transformStep:
                     {
-                        using var transform = ColorTransformBase.CreateTransform(transformStep.Options!);
+                        var options = transformStep.Options!;
+                        // A character set file is relative to the pipeline file, like the images
+                        if (options is AsciiArtOptions text && !string.IsNullOrWhiteSpace(text.CharacterSetFile))
+                            options = text with { CharacterSetFile = ResolvePath(text.CharacterSetFile) };
+                        using var transform = ColorTransformBase.CreateTransform(options);
                         transform.Progress += (s, e) => Progress?.Invoke(this, e);
                         var result = transform.Process(image, null, token);
                         token.ThrowIfCancellationRequested();
+                        lastScreen = result.IsSuccess && transform is ITextScreenSource source ? source.Screen : lastScreen;
                         return result.IsSuccess
                             ? (result.DataOut, $"{transform.Type} : {result.DataOut!.Colors} colors, error {result.TransformationError:g4}", result.TransformationError)
                             : (null, result.Message, double.NaN);
@@ -276,6 +286,21 @@ namespace ColourClashNet.Pipeline
                             _ => ImageTools.SaveImage(image, path, ImageSaveFormat.Png, save.Quality),
                         };
                         return saved ? (image, $"saved {path}", double.NaN) : (null, $"cannot save {path}", double.NaN);
+                    }
+                case ExportTextStep export:
+                    {
+                        if (lastScreen == null)
+                            return (null, "there is no text screen: add an AsciiArt or C64 text mode transformation before", double.NaN);
+                        var path = ResolvePath(export.File);
+                        try
+                        {
+                            lastScreen.Save(path, export.Format);
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            return (null, $"cannot write {path} : {ex.Message}", double.NaN);
+                        }
+                        return (image, $"text screen {lastScreen.Columns}x{lastScreen.Rows} written to {path}", double.NaN);
                     }
                 default:
                     return (null, $"step {step.GetType().Name} is not supported", double.NaN);

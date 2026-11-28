@@ -145,7 +145,7 @@ public partial class ImageData
         lock (locker)
         {
             Reset();
-            matrix = MatrixTools.CreateMatrix(height, width, colorRGB);
+            matrix = MatrixTools.CreateMatrix(width, height, colorRGB);
             ColorPalette = new Palette().Create(this);
         }
         return this;

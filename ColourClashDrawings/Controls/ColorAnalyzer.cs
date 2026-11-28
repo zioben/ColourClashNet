@@ -169,6 +169,7 @@ namespace ColourClashNet.Controls
             CreateComboBox(cbBlobConnectionMode, Enum.GetNames(typeof(BlobConnectionModes)).ToList());
             pbBkgColor.BackColor = System.Drawing.Color.FromArgb(255, ColorDefaults.DefaultBkgColorInt.ToR(), ColorDefaults.DefaultBkgColorInt.ToG(), ColorDefaults.DefaultBkgColorInt.ToB());
             CreateShapeTools();
+            CreateTextTools();
             bitmapRenderSource.ColorAdded += (s, e) => { BuildBkgPalette(); };
             bitmapRenderSource.ColorRemoved += (s, e) => { BuildBkgPalette(); };
             colorManager.OnQuantize += (s, e) => { Invoke(() => RefreshData()); };
@@ -710,6 +711,7 @@ namespace ColourClashNet.Controls
                     IncludeBlackInHighColor = chkZxBlackHI.Checked,
                     IncludeWhiteInHighColor = chkZxWhiteHI.Checked,
                 },
+                ColorTransformType.ColorReductionAsciiArt => textOptions,
                 ColorTransformType.ColorReductionHam => new AmigaOptions
                 {
                     VideoMode = ParseCombo<ColorTransformCbmAmiga.EnumAmigaVideoMode>(cbAmigaVideoMode),

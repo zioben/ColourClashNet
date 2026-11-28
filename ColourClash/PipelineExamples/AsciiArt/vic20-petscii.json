@@ -1,0 +1,21 @@
+// VIC-20 text mode: 22x23 characters, one background, foreground limited to the first 8 colors.
+{
+  "Version": 1,
+  "Name": "VIC-20 PETSCII",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 176, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 40, "Width": 176, "Height": 184 },
+    {
+      "$type": "Transform",
+      "Options": {
+        "$type": "AsciiArt",
+        "CharacterSet": "PetUpper",
+        "Palette": "C64",
+        "ColorMode": "SharedBackground",
+        "ForegroundColorCount": 8
+      }
+    },
+    { "$type": "Save", "File": "output/vic20-petscii.png" }
+  ]
+}
