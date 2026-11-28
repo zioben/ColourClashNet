@@ -3,6 +3,7 @@ using ColourClashNet.Color.Dithering;
 using ColourClashNet.Color.Transformation;
 using ColourClashNet.Drawing;
 using ColourClashNet.Imaging;
+using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
 using ColourClashProcessing.Blob;
 using ModuleTester;
@@ -69,6 +70,11 @@ namespace ColourClashNet.Components
         /// </summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public TransformOptions? LastProcessedOptions { get; private set; }
+
+        /// <summary>
+        /// Text screen of the last processing, when the transformation produces one (AsciiArt, C64 text modes); otherwise null.
+        /// </summary>
+        public TextScreen? LastTextScreen { get; private set; }
 
 
         IColorTransform transformSource;
@@ -412,6 +418,7 @@ namespace ColourClashNet.Components
                 }
                 DataProcessed = processedResult.DataOut;
                 LastProcessedOptions = transformOptions;
+                LastTextScreen = (transformProcessing as ITextScreenSource)?.Screen;
                 LogMan.Message(sClass, sMethod, $"{transformOptions.TransformType} completed in {processedResult.ProcessingTimeMilliseconds:f0} ms : {DataProcessed.Colors} colors, error {processedResult.TransformationError:g4}");
                 ImageProcessed = ImageToolsGDI.ImageDataToGdiImage(DataProcessed);
                 OnProcess?.Invoke(this, new ColorManagerProcessEventArgs

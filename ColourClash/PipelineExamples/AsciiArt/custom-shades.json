@@ -1,0 +1,15 @@
+// Custom character set from a tile sheet (../Charsets/shades.charset.json): five shades, CGA colors.
+{
+  "Version": 1,
+  "Name": "Custom character set",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    {
+      "$type": "Transform",
+      "Options": { "$type": "AsciiArt", "CharacterSetFile": "../Charsets/shades.charset.json", "Palette": "Cga16", "ErrorDiffusion": 0.5 }
+    },
+    { "$type": "Save", "File": "output/custom-shades.png" },
+    { "$type": "ExportText", "File": "output/custom-shades.txt" }
+  ]
+}

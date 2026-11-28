@@ -50,6 +50,19 @@ from the run page (artifact `sample-pipeline-results`).
 | `gameboy-palette.json` | Fixed 4 color palette (Game Boy greens) |
 | `hsv-boost.json` | Hue rotation and saturation boost |
 
+### Text art (`AsciiArt`)
+| File | Result |
+|-|-|
+| `c64-petscii.json` | C64 PETSCII text mode, 40x25; also the C64 screen data (`.bin`) and the text |
+| `vic20-petscii.json` | VIC-20, 22x23 characters, 8 foreground colors |
+| `pc-ansi.json` | PC ANSI art, 80 columns of CP437, 16 colors, blurred metric; ANSI art file (`.ans`) |
+| `ascii-mono.json` | 7 bit ASCII art, white on black, text file |
+| `zx81.json` | ZX81, 32x24, block graphics and inverse characters, error diffusion |
+| `teletext-sextants.json` | Teletext style 2x3 mosaics, 8 colors |
+| `braille-terminal.json` | Braille dots, 80 columns, for terminals |
+| `atari-atascii.json` | Atari 8 bit ATASCII, two blues |
+| `custom-shades.json` | Custom character set from a tile sheet: `Charsets/shades.png` + `Charsets/shades.charset.json` |
+
 ### Blob processing
 | File | Result |
 |-|-|

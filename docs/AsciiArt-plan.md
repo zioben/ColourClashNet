@@ -1,6 +1,7 @@
 # AsciiArt transformation – work plan
 
-Status: **proposal**, nothing implemented yet.
+Status: **implemented** (phases 1–3 and the character sets of phase 4); see the README section "Text art".
+Differences from the proposal are listed at the end.
 
 Goal: replace every tile of an image with the character (glyph) of a known character set, and the two colors,
 that best approximate it. The result is an image plus the screen data (character codes and colors) that a
@@ -136,3 +137,20 @@ with the existing `ImageTools.Resize`. Dithering is not applied per pixel: an op
 - Ship CP437 from the Oldschool PC Font Pack (CC BY-SA, license file in the repo) or only download links?
 - C64 PETSCII: only the Unscii lookalike built in, plus loading the user's own `chargen` ROM?
 - Tile size different from the glyph (e.g. 8x16 glyphs on 8x8 image cells, stretched)?
+
+## Implementation notes
+
+What was built, and where it differs from the proposal above:
+
+- `ColourClashLib/Imaging/Text/`: `CharacterSet` (built-in sets, raw ROM, tile sheet, `Load`, `ToTileSheet`),
+  `TextScreen` (render, `.txt`, `.ans`, C64 `.bin`), `TextArtConverter` (the search), generated `CharacterSetData.cs`.
+- `ColorTransformAsciiArt` + `AsciiArtOptions` (`$type` `AsciiArt`); C64 modes `TextPetsciiUpper` / `TextPetsciiLower`;
+  pipeline step `ExportText`; CLI command `charset`; **Text** tab in the application.
+- Character sets: ASCII, CP437, PETSCII (C64 both sets, PET / VIC-20 both sets), ATASCII, BBC Micro, ZX81,
+  quadrants, sextants, braille. All the 8x8 glyphs come from the Unscii sources (public domain), which also contain
+  the classic system fonts with their original codes; the CP437 font of the Oldschool PC Font Pack is not shipped.
+- No `Columns` / `Rows` options: the image is resized before (pipeline `Resize`, UI resolution), the output keeps the source size.
+- The blurred metric tries the pairs of the 4 most frequent colors of every cell instead of the whole palette.
+- Braille uses 8x16 cells (the shape of a terminal character) so that the dots can cover enough of the cell.
+- Not done: Petmate export, a C64 `.prg` viewer, BBC mode 7 with its control code constraint, Sharp MZ-700
+  (no font in the sources) and MSX presets.

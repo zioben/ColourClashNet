@@ -1,0 +1,22 @@
+// Braille dots for terminals: 80 columns, white on black, error diffusion; the text file is the result.
+{
+  "Version": 1,
+  "Name": "Braille terminal art",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Average" },
+    {
+      "$type": "Transform",
+      "Options": {
+        "$type": "AsciiArt",
+        "CharacterSet": "Braille",
+        "Palette": "Mono",
+        "ColorMode": "FixedColors",
+        "ErrorMetric": "Luminance",
+        "ErrorDiffusion": 1
+      }
+    },
+    { "$type": "Save", "File": "output/braille-terminal.png" },
+    { "$type": "ExportText", "File": "output/braille-terminal.txt" }
+  ]
+}

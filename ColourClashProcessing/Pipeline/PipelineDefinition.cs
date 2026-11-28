@@ -1,6 +1,7 @@
-using ColourClashNet.Color;
+﻿using ColourClashNet.Color;
 using ColourClashNet.Color.Transformation;
 using ColourClashNet.Imaging.Shapes;
+using ColourClashNet.Imaging.Text;
 using ColourClashProcessing.Blob;
 using System;
 using System.Collections.Generic;
@@ -111,6 +112,7 @@ namespace ColourClashNet.Pipeline
     [JsonDerivedType(typeof(TransformStep), "Transform")]
     [JsonDerivedType(typeof(BlobStep), "Blob")]
     [JsonDerivedType(typeof(SaveStep), "Save")]
+    [JsonDerivedType(typeof(ExportTextStep), "ExportText")]
     public abstract record PipelineStep
     {
         /// <summary>
@@ -413,6 +415,35 @@ namespace ColourClashNet.Pipeline
                 yield return $"{nameof(Format)} {Format} is not valid";
             if (Quality < 1 || Quality > 100)
                 yield return $"{nameof(Quality)} must be in [1, 100] (is {Quality})";
+        }
+    }
+
+    /// <summary>
+    /// Writes the text screen of the last text transformation (AsciiArt, C64 text modes) as text, ANSI or C64 screen data;
+    /// the pipeline goes on with the same image.
+    /// </summary>
+    public sealed record ExportTextStep : PipelineStep
+    {
+        /// <summary>
+        /// Output file; a relative path is relative to the folder of the pipeline file.
+        /// </summary>
+        public string File { get; init; } = string.Empty;
+
+        /// <summary>
+        /// File format (Auto: .txt text, .ans ANSI, .bin C64 screen data).
+        /// </summary>
+        public TextExportFormat Format { get; init; } = TextExportFormat.Auto;
+
+        /// <inheritdoc/>
+        public override string Kind => "ExportText";
+
+        /// <inheritdoc/>
+        public override IEnumerable<string> Validate()
+        {
+            if (string.IsNullOrWhiteSpace(File))
+                yield return $"{nameof(File)} is missing";
+            if (!Enum.IsDefined(Format))
+                yield return $"{nameof(Format)} {Format} is not valid";
         }
     }
 }

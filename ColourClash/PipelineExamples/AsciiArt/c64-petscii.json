@@ -1,0 +1,15 @@
+// Commodore 64 text mode: 40x25 PETSCII characters, one background, one color per character.
+// Writes the image, the C64 screen data (screen RAM, color RAM, background) and the text.
+{
+  "Version": 1,
+  "Name": "C64 PETSCII",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 140, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Options": { "$type": "C64", "VideoMode": "TextPetsciiUpper" } },
+    { "$type": "Save", "File": "output/c64-petscii.png" },
+    { "$type": "ExportText", "File": "output/c64-petscii.bin" },
+    { "$type": "ExportText", "File": "output/c64-petscii.txt" }
+  ]
+}

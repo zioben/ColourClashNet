@@ -35,6 +35,7 @@ namespace ColourClashNet.Color.Transformation
     [JsonDerivedType(typeof(AmigaOptions), "Amiga")]
     [JsonDerivedType(typeof(CpcOptions), "Cpc")]
     [JsonDerivedType(typeof(ZxOptions), "ZxSpectrum")]
+    [JsonDerivedType(typeof(AsciiArtOptions), "AsciiArt")]
     public abstract record TransformOptions
     {
         /// <summary>
@@ -133,6 +134,7 @@ namespace ColourClashNet.Color.Transformation
             ColorTransformType.ColorReductionHam => new AmigaOptions(),
             ColorTransformType.ColorReductionCPC => new CpcOptions(),
             ColorTransformType.ColorReductionZxSpectrum => new ZxOptions(),
+            ColorTransformType.ColorReductionAsciiArt => new AsciiArtOptions(),
             _ => throw new ArgumentOutOfRangeException(nameof(type), $"Transform type {type} not supported"),
         };
 

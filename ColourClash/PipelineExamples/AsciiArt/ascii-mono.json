@@ -1,0 +1,23 @@
+// Classic ASCII art: 7 bit characters, white on black; the blurred metric follows the shapes.
+{
+  "Version": 1,
+  "Name": "ASCII art",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Average" },
+    {
+      "$type": "Transform",
+      "Options": {
+        "$type": "AsciiArt",
+        "CharacterSet": "Ascii",
+        "Palette": "Mono",
+        "ColorMode": "FixedColors",
+        "ForegroundColor": "#FFFFFF",
+        "BackgroundColor": "#000000",
+        "ErrorMetric": "Blurred"
+      }
+    },
+    { "$type": "Save", "File": "output/ascii-mono.png" },
+    { "$type": "ExportText", "File": "output/ascii-mono.txt" }
+  ]
+}

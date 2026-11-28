@@ -42,6 +42,11 @@ namespace ColourClashNet.Color.Transformation
         });
 
         /// <summary>
+        /// The 16 colors of the EGA default palette (the CGA colors), in CGA order.
+        /// </summary>
+        public static IReadOnlyList<int> HardwarePalette { get; } = egaPalette.ToList();
+
+        /// <summary>
         /// Returns the EGA palette.
         /// </summary>
         protected override Palette GetTargetPalette() => egaPalette;

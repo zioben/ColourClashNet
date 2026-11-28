@@ -255,12 +255,17 @@ namespace XUnitTester
                 folder = Path.GetDirectoryName(folder);
             Assert.SkipWhen(folder == null, "PipelineExamples folder not found: the tests are not running from the repository");
             var files = Directory.GetFiles(Path.Combine(folder!, "ColourClash", "PipelineExamples"), "*.json", SearchOption.AllDirectories);
-            Assert.NotEmpty(files);
-            foreach (var file in files)
+            // Character set descriptors live next to the pipelines
+            var charsets = files.Where(f => f.EndsWith(".charset.json", StringComparison.OrdinalIgnoreCase)).ToList();
+            var pipelines = files.Except(charsets).ToList();
+            Assert.NotEmpty(pipelines);
+            foreach (var file in pipelines)
             {
                 var errors = PipelineSerializer.Load(file).Validate().ToList();
                 Assert.True(errors.Count == 0, $"{file} : {string.Join("; ", errors)}");
             }
+            foreach (var file in charsets)
+                Assert.NotEmpty(ColourClashNet.Imaging.Text.CharacterSet.Load(file).Glyphs);
         }
 
         [Fact]

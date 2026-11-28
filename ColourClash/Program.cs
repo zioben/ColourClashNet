@@ -1,5 +1,7 @@
 ﻿using ColourClashNet.Color;
 using ColourClashNet.Color.Transformation;
+using ColourClashNet.Imaging;
+using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
 using ColourClashNet.Pipeline;
 using System.Reflection;
@@ -37,6 +39,7 @@ namespace ColourClash
                     "validate" => Validate(arguments),
                     "template" => Template(arguments),
                     "list" => List(),
+                    "charset" => Charset(arguments),
                     _ => Usage($"unknown command '{args[0]}'"),
                 };
             }
@@ -49,7 +52,7 @@ namespace ColourClash
         /// <summary>
         /// <c>run pipeline.json|folder ... [--input file] [--output file] [--verbose]</c>
         /// <para/>
-        /// Several files or folders (every <c>*.json</c> inside, recursively) are run one after the other;
+        /// Several files or folders (every <c>*.json</c> inside, recursively, except the <c>*.charset.json</c> descriptors) are run one after the other;
         /// <c>--input</c> and <c>--output</c> need a single pipeline.
         /// </summary>
         static int Run(CommandLine arguments)
@@ -135,6 +138,11 @@ namespace ColourClash
         }
 
         /// <summary>
+        /// Extension of the character set descriptors, skipped when a folder is expanded.
+        /// </summary>
+        const string CharsetExtension = ".charset.json";
+
+        /// <summary>
         /// Pipeline files named on the command line: files as they are, folders expanded to their <c>*.json</c> files.
         /// </summary>
         /// <exception cref="ArgumentException">No file given, or a path that does not exist.</exception>
@@ -144,7 +152,10 @@ namespace ColourClash
             foreach (var path in arguments.AllPositional)
             {
                 if (Directory.Exists(path))
-                    files.AddRange(Directory.GetFiles(path, "*.json", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
+                    files.AddRange(Directory.GetFiles(path, "*.json", SearchOption.AllDirectories)
+                        // Character set descriptors live next to the pipelines but are not pipelines
+                        .Where(f => !f.EndsWith(CharsetExtension, StringComparison.OrdinalIgnoreCase))
+                        .OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
                 else if (File.Exists(path))
                     files.Add(path);
                 else
@@ -192,6 +203,40 @@ namespace ColourClash
                 var name = type.ToString();
                 Console.WriteLine(name.StartsWith(prefix) ? $"{name[prefix.Length..],-16} ({name})" : name);
             }
+            return ExitOk;
+        }
+
+        /// <summary>
+        /// <c>charset [name|file] [--output sheet.png]</c>: lists the built-in character sets, or writes a set as a tile sheet
+        /// image plus its <c>.json</c> descriptor, ready to be edited and used as <c>CharacterSetFile</c>.
+        /// </summary>
+        static int Charset(CommandLine arguments)
+        {
+            var name = arguments.Positional(0);
+            if (name == null)
+            {
+                foreach (var set in Enum.GetValues<BuiltInCharacterSet>().Select(CharacterSet.BuiltIn))
+                    Console.WriteLine($"{set.Name,-14} {set.Glyphs.Count,3} glyphs {set.GlyphWidth}x{set.GlyphHeight}  {set.Description}");
+                return ExitOk;
+            }
+            CharacterSet characterSet;
+            if (Enum.TryParse<BuiltInCharacterSet>(name, true, out var builtIn))
+                characterSet = CharacterSet.BuiltIn(builtIn);
+            else if (File.Exists(name))
+                characterSet = CharacterSet.Load(name);
+            else
+                throw new ArgumentException($"unknown character set '{name}' (run 'charset' for the list)");
+
+            var output = Path.GetFullPath(arguments.Value("output") ?? $"{characterSet.Name}.png");
+            if (!ImageTools.SaveImage(characterSet.ToTileSheet(), output, ImageSaveFormat.Png))
+            {
+                Console.Error.WriteLine($"cannot write {output}");
+                return ExitFailed;
+            }
+            var descriptorFile = Path.ChangeExtension(output, CharsetExtension);
+            var json = JsonSerializer.Serialize(characterSet.ToDescriptor(Path.GetFileName(output)), TransformOptionsSerializer.CreateJsonOptions());
+            File.WriteAllText(descriptorFile, json);
+            Console.WriteLine($"{characterSet} written to {output} and {descriptorFile}");
             return ExitOk;
         }
 
@@ -249,6 +294,8 @@ namespace ColourClash
             Console.WriteLine("      prints a pipeline with the default options of a transformation (redirect it to a .json file)");
             Console.WriteLine($"  {name.Name} list");
             Console.WriteLine("      lists the transformations");
+            Console.WriteLine($"  {name.Name} charset [<set | file>] [--output <sheet.png>]");
+            Console.WriteLine("      lists the character sets, or writes one as an editable tile sheet with its .json descriptor");
             Console.WriteLine();
             Console.WriteLine("Relative paths in a pipeline are relative to the folder of the pipeline file.");
             Console.WriteLine("Exit codes: 0 success, 1 pipeline failed or invalid, 2 wrong command line or unreadable file.");

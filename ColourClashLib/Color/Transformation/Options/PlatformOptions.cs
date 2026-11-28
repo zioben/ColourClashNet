@@ -161,6 +161,18 @@ namespace ColourClashNet.Color.Transformation
         [Category("C64"), Description("Clustering applied to each tile")]
         public ClusteringOptions TileReduction { get; init; } = new ClusteringOptions { TrainingLoops = 10, Selection = ColorSelectionMode.UseColorPalette };
 
+        /// <summary>
+        /// Text modes: error used to choose the characters.
+        /// </summary>
+        [Category("C64"), Description("Text modes: pixel colors, luminance or blurred shapes")]
+        public TextErrorMetric TextMetric { get; init; } = TextErrorMetric.Pixel;
+
+        /// <summary>
+        /// Text modes: part (0-1) of the error of every cell spread to the next cells.
+        /// </summary>
+        [Category("C64"), Description("Text modes: error spread to the next cells, 0-1")]
+        public double TextErrorDiffusion { get; init; }
+
         /// <inheritdoc/>
         public override IEnumerable<string> Validate()
         {
@@ -172,6 +184,10 @@ namespace ColourClashNet.Color.Transformation
                 yield return $"{nameof(VideoMode)} {VideoMode} is not implemented yet";
             foreach (var error in OptionsValidation.ValidateNested(nameof(TileReduction), TileReduction))
                 yield return error;
+            if (!Enum.IsDefined(TextMetric))
+                yield return $"{nameof(TextMetric)} {TextMetric} is not valid";
+            if (TextErrorDiffusion is < 0 or > 1 || double.IsNaN(TextErrorDiffusion))
+                yield return $"{nameof(TextErrorDiffusion)} must be between 0 and 1 (is {TextErrorDiffusion})";
         }
     }
 

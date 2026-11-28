@@ -109,6 +109,8 @@ namespace ColourClashNet.Color
         ColorReductionEGA,
         /// <summary>IBM VGA palette.</summary>
         ColorReductionVGA,
+        /// <summary>Text art: characters of a character set.</summary>
+        ColorReductionAsciiArt,
 
     }
 

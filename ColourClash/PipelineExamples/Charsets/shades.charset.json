@@ -1,0 +1,13 @@
+// Custom character set: a tile sheet image plus this descriptor.
+// Glyphs are read row by row; pixels brighter than Threshold are foreground.
+{
+  "Name": "Shades",
+  "Image": "shades.png",
+  "GlyphWidth": 8,
+  "GlyphHeight": 8,
+  "Columns": 5,
+  "FirstCode": 0,
+  "Count": 5,
+  "Threshold": 128,
+  "Unicode": " ░▒▓█"
+}
