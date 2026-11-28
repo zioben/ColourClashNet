@@ -166,6 +166,8 @@ namespace ColourClashNet.Controls
             CreateComboBox(cbZxAutotuneMode, Enum.GetNames(typeof(ColorTransformZxSpectrum.ZxAutotuneMode)).ToList());
             CreateComboBox(cbCgaVideoMode, Enum.GetNames(typeof(ColorTransformCGA.CGAVideoMode)).ToList());
             CreateComboBox(cbCgaVideoOutput, Enum.GetNames(typeof(ColorTransformCGA.CGACompositeOutputMode)).ToList());
+            CreateComboBox(cbAsciiPalette, AsciiPalettes.Keys.ToList());
+            CreateComboBox(cbAsciiMetric, Enum.GetNames(typeof(TextErrorMetric)).ToList());
             CreateComboBox(cbBlobConnectionMode, Enum.GetNames(typeof(BlobConnectionModes)).ToList());
             pbBkgColor.BackColor = System.Drawing.Color.FromArgb(255, ColorDefaults.DefaultBkgColorInt.ToR(), ColorDefaults.DefaultBkgColorInt.ToG(), ColorDefaults.DefaultBkgColorInt.ToB());
             CreateShapeTools();
@@ -741,16 +743,17 @@ namespace ColourClashNet.Controls
 
 
         /// <summary>
-        /// Applies the UI settings and runs the transformation <paramref name="type"/> asynchronously.
+        /// Applies the UI settings and runs the transformation <paramref name="type"/> asynchronously,
+        /// with <paramref name="options"/> when given, otherwise with the options built from the UI controls.
         /// </summary>
-        private async void ReduceColorsAsync(ColorTransformType type)
+        private async void ReduceColorsAsync(ColorTransformType type, TransformOptions? options = null)
         {
             string sM = nameof(ReduceColorsAsync);
             // async void: an unhandled exception here would terminate the application
             try
             {
                 ApplyPreprocessingSettings();
-                await colorManager.ProcessColorsAsync(BuildTransformOptions(type));
+                await colorManager.ProcessColorsAsync(options ?? BuildTransformOptions(type));
             }
             catch (Exception ex)
             {

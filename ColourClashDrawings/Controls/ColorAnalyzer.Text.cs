@@ -3,6 +3,7 @@ using ColourClashNet.Color.Transformation;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -10,10 +11,39 @@ using System.Windows.Forms;
 namespace ColourClashNet.Controls
 {
     /// <summary>
-    /// "Text" tab: text art conversion (AsciiArt transformation) and export of the text screen.
+    /// Text art: the ASCII group of the IBM tab (8 bit ASCII, code page 437), the "Text" tab with every option
+    /// of the AsciiArt transformation, and the export of the text screen.
     /// </summary>
     public partial class ColorAnalyzer
     {
+        /// <summary>
+        /// Palettes of the ASCII group: monochrome (white on black) or the 16 CGA colors, two per character.
+        /// </summary>
+        static readonly Dictionary<string, AsciiArtOptions> AsciiPalettes = new()
+        {
+            ["Mono"] = new AsciiArtOptions { Palette = TextPalette.Mono, ColorMode = TextColorMode.FixedColors },
+            ["CGA 16 colors"] = new AsciiArtOptions { Palette = TextPalette.Cga16, ColorMode = TextColorMode.Free },
+        };
+
+        /// <summary>
+        /// Options of the ASCII group of the IBM tab: code page 437, the chosen palette, algorithm and error diffusion.
+        /// </summary>
+        AsciiArtOptions BuildAsciiOptions()
+        {
+            var palette = cbAsciiPalette.SelectedItem?.ToString() ?? "";
+            var options = AsciiPalettes.TryGetValue(palette, out var preset) ? preset : AsciiPalettes["Mono"];
+            return options with
+            {
+                CharacterSet = BuiltInCharacterSet.Cp437,
+                ErrorMetric = ParseCombo<TextErrorMetric>(cbAsciiMetric),
+                ErrorDiffusion = (double)nudAsciiDiffusion.Value,
+                DistanceMode = ColorDistanceEvaluationMode,
+            };
+        }
+
+        private void btnReduceColorsAscii_Click(object sender, EventArgs e)
+            => ReduceColorsAsync(ColorTransformType.ColorReductionAsciiArt, BuildAsciiOptions());
+
         // Options of the text conversion, edited in the PropertyGrid of the tab
         readonly AsciiArtOptions textOptions = new();
 
