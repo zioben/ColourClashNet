@@ -485,9 +485,11 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
 
 - `DataFile` names the data file (default: the viewer file name without `-viewer`, with the extension of the data format);
   `Name` the labels of the data source (default: the data file name, as the export does).
-- Checked: the ACME viewers are assembled with ACME (the data in the program match the exported files); the C64 BASIC
-  programs are tokenized and the ZX tapes built by the tests. The AsmOne, Devpac and sjasmplus sources have not been
-  assembled yet, and no viewer has been run on a real machine or an emulator.
+- **Assembled by the tests** (`TestAssemblers`): the AsmOne viewers (HAM6, EHB interleaved, scanline with copper palettes),
+  the AGA data (4x fetch) and the Atari ST viewer with **vasm** (`vasmm68k_mot`, `-Fhunkexe` / `-Ftos -devpac`), the C64
+  viewers with **ACME**; every program is checked to hold the exported data (bitplanes, screen, palette).
+  The tests find the assemblers through `VASM_M68K` / `ACME` or the PATH and are skipped without them; the CI builds both
+  from source. Not checked: the sjasmplus sources, and no viewer has been run on a real machine or an emulator.
 
 ### Logging
 `LogMan` (project `ColourClashSupport`) writes every message to `System.Diagnostics.Trace`, to a rolling NLog file
@@ -520,8 +522,14 @@ but the UI and the `XUnitTester` project run on Windows only. The tests are a se
 ```bash
 dotnet run --project XUnitTester/XUnitTester.csproj
 ```
+The assembler tests (`TestAssemblers`) need vasm and ACME; without them they are skipped:
+```bash
+VASM_M68K=/path/to/vasmm68k_mot ACME=/path/to/acme dotnet run --project XUnitTester/XUnitTester.csproj
+```
+vasm: `make CPU=m68k SYNTAX=mot` in the sources from http://sun.hasenbraten.de/vasm; ACME: https://github.com/meonwax/acme.
 
-**Continuous integration**: `.github/workflows/ci.yml` builds the solution, runs the tests, then validates and runs
+**Continuous integration**: `.github/workflows/ci.yml` builds the solution, builds vasm and ACME (MSYS2 / MinGW), runs the tests
+(the assembler tests included), then validates and runs
 every example pipeline with the command line tool, on every push and pull request (Windows runner, .NET 10).
 The images produced by the examples can be downloaded from the run page (artifact `sample-pipeline-results`).
 
