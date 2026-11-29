@@ -40,7 +40,7 @@ namespace XUnitTester
         public void Presets_RespectTheHardwareLimits(TileSystem system, int palettes, int colors)
         {
             var options = new TilePalettesOptions { System = system, TrainingLoops = 4 };
-            var effective = options.Effective;
+            var effective = options.GetEffective();
             var (image, map) = Run(Gradient(128, 96), options);
             Assert.True(map.Palettes.Count <= palettes);
             Assert.All(map.Palettes, p => Assert.Equal(colors, p.Length));
@@ -210,6 +210,36 @@ namespace XUnitTester
             {
                 if (Directory.Exists(folder))
                     Directory.Delete(folder, true);
+            }
+        }
+
+        /// <summary>
+        /// The PropertyGrid expands the option records (ExpandableObjectConverter): a property whose type contains itself
+        /// (as the old Effective property did) makes it recurse until the stack is exhausted.
+        /// </summary>
+        [Fact]
+        public void OptionRecords_HaveNoSelfContainingProperties()
+        {
+            var types = typeof(TransformOptions).Assembly.GetTypes()
+                .Where(t => !t.IsAbstract && (typeof(TransformOptions).IsAssignableFrom(t) || t == typeof(ExportOptions) || t == typeof(ColourClashNet.Export.Viewers.ViewerOptions)))
+                .ToList();
+            Assert.NotEmpty(types);
+            foreach (var type in types)
+                Walk(type, new List<Type>());
+
+            static void Walk(Type type, List<Type> path)
+            {
+                Assert.False(path.Contains(type), $"{string.Join(" > ", path.Select(t => t.Name))} > {type.Name}: the PropertyGrid would recurse without end");
+                path.Add(type);
+                foreach (System.ComponentModel.PropertyDescriptor property in System.ComponentModel.TypeDescriptor.GetProperties(type))
+                {
+                    if (!property.IsBrowsable)
+                        continue;
+                    var propertyType = property.PropertyType;
+                    if (typeof(TransformOptions).IsAssignableFrom(propertyType) || propertyType == typeof(ExportOptions))
+                        Walk(propertyType, path);
+                }
+                path.RemoveAt(path.Count - 1);
             }
         }
     }

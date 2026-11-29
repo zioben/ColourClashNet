@@ -40,7 +40,7 @@ namespace ColourClashNet.Color.Transformation
             string sM = nameof(ExecuteTransform);
             BypassDithering = true;
             tileMap = null;
-            var o = Options.Effective;
+            var o = Options.GetEffective();
             var solver = new Solver(o, Options.DistanceMode, Options.TrainingLoops);
             LogDebug(sC, sM, $"{Type} : {Options.System} : tiles {o.TileWidth}x{o.TileHeight}, areas {o.AreaWidth}x{o.AreaHeight}, {o.Palettes} palettes of {o.ColorsPerPalette}{(o.SharedColor ? " (shared color)" : "")}, {(o.FixedPalette ? $"fixed palette of {o.UserPalette.Count}" : o.ColorDepth.ToString())}, max tiles {o.MaxTiles}");
             tileMap = solver.Run(ImageSource, Options.System, token);

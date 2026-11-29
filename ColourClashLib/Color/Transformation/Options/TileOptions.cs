@@ -34,7 +34,7 @@ namespace ColourClashNet.Color.Transformation
     /// uses one of <see cref="Palettes"/> palettes of <see cref="ColorsPerPalette"/> colors.
     /// <para/>
     /// With <see cref="System"/> set to a console, the preset of the console is used and the other settings of this group
-    /// are ignored (see <see cref="Effective"/>); <see cref="TileSystem.Custom"/> uses them.
+    /// are ignored (see <see cref="GetEffective"/>); <see cref="TileSystem.Custom"/> uses them.
     /// </summary>
     public sealed record TilePalettesOptions : TransformOptions
     {
@@ -111,8 +111,11 @@ namespace ColourClashNet.Color.Transformation
 
         /// <summary>
         /// The settings used by the transformation: the preset of <see cref="System"/>, or this record for Custom.
+        /// <para/>
+        /// A method and not a property: a property returning the same record type would be expanded without end by the
+        /// PropertyGrid (the options are expandable objects) and walked by the serializers.
         /// </summary>
-        public TilePalettesOptions Effective => System switch
+        public TilePalettesOptions GetEffective() => System switch
         {
             TileSystem.MasterSystem => Preset(8, 8, 2, 16, false, ColorQuantizationMode.RGB222, 448, true),
             TileSystem.GameGear => Preset(8, 8, 2, 16, false, ColorQuantizationMode.RGB444, 448, true),
@@ -148,7 +151,7 @@ namespace ColourClashNet.Color.Transformation
                 yield return error;
             if (!Enum.IsDefined(System))
                 yield return $"{nameof(System)} {System} is not valid";
-            var e = Effective;
+            var e = GetEffective();
             if (e.TileWidth < 1 || e.TileHeight < 1 || e.TileWidth > 64 || e.TileHeight > 64)
                 yield return $"tile size {e.TileWidth}x{e.TileHeight} not valid (1-64)";
             if (e.AreaWidth < e.TileWidth || e.AreaHeight < e.TileHeight || e.AreaWidth % e.TileWidth != 0 || e.AreaHeight % e.TileHeight != 0)
