@@ -1,5 +1,6 @@
 ﻿using ColourClashNet.Color;
 using ColourClashNet.Color.Transformation;
+using ColourClashNet.Export;
 using ColourClashNet.Imaging.Shapes;
 using ColourClashNet.Imaging.Text;
 using ColourClashProcessing.Blob;
@@ -113,6 +114,7 @@ namespace ColourClashNet.Pipeline
     [JsonDerivedType(typeof(BlobStep), "Blob")]
     [JsonDerivedType(typeof(SaveStep), "Save")]
     [JsonDerivedType(typeof(ExportTextStep), "ExportText")]
+    [JsonDerivedType(typeof(ExportStep), "Export")]
     public abstract record PipelineStep
     {
         /// <summary>
@@ -444,6 +446,48 @@ namespace ColourClashNet.Pipeline
                 yield return $"{nameof(File)} is missing";
             if (!Enum.IsDefined(Format))
                 yield return $"{nameof(Format)} {Format} is not valid";
+        }
+    }
+
+    /// <summary>
+    /// Exports the current result in a machine or source code format (see <see cref="ExportRegistry"/>):
+    /// the machine data kept by the last transformation, or the data encoded from the current image.
+    /// The pipeline goes on with the same image.
+    /// </summary>
+    public sealed record ExportStep : PipelineStep
+    {
+        /// <summary>
+        /// Format id, e.g. <c>Code.C</c>, <c>Amiga.Ilbm</c>, <c>C64.Koala</c>, <c>Zx.Scr</c> (command line: <c>formats</c>).
+        /// </summary>
+        public string Format { get; init; } = string.Empty;
+
+        /// <summary>
+        /// Main output file; the other files of the format are written next to it. Relative to the pipeline file.
+        /// </summary>
+        public string File { get; init; } = string.Empty;
+
+        /// <summary>
+        /// Export settings (palette bits, fetch mode, code language options ...).
+        /// </summary>
+        public ExportOptions Options { get; init; } = new();
+
+        /// <inheritdoc/>
+        public override string Kind => $"Export {Format}";
+
+        /// <inheritdoc/>
+        public override IEnumerable<string> Validate()
+        {
+            if (string.IsNullOrWhiteSpace(Format))
+                yield return $"{nameof(Format)} is missing";
+            else if (ExportRegistry.Find(Format) == null)
+                yield return $"{nameof(Format)} '{Format}' is not a known export format";
+            if (string.IsNullOrWhiteSpace(File))
+                yield return $"{nameof(File)} is missing";
+            if (Options == null)
+                yield return $"{nameof(Options)} are missing";
+            else
+                foreach (var error in Options.Validate())
+                    yield return $"{nameof(Options)} : {error}";
         }
     }
 }

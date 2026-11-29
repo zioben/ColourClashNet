@@ -1,0 +1,16 @@
+// C64 multicolor bitmap exported as Koala Painter, ACME source with viewer, binary with BASIC loader and raw files.
+{
+  "Version": 1,
+  "Name": "C64 exports",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 140, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Options": { "$type": "C64", "VideoMode": "Multicolor" } },
+    { "$type": "Save", "File": "output/c64/photo.png" },
+    { "$type": "Export", "Format": "C64.Koala", "File": "output/c64/photo.kla" },
+    { "$type": "Export", "Format": "C64.AcmeViewer", "File": "output/c64/photo.asm" },
+    { "$type": "Export", "Format": "C64.BasicLoader", "File": "output/c64/pic.prg" },
+    { "$type": "Export", "Format": "C64.Raw", "File": "output/c64/photo.bitmap" }
+  ]
+}

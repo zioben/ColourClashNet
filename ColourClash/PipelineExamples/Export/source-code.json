@@ -1,0 +1,15 @@
+// 16 colors exported as C, C++, C#, Python (rows of bytes) and XPM.
+{
+  "Version": 1,
+  "Name": "Source code exports",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 64, "Height": 0, "Mode": "Average" },
+    { "$type": "Transform", "Options": { "$type": "Clustering", "MaxColors": 16 } },
+    { "$type": "Export", "Format": "Code.C", "File": "output/code/photo.h", "Options": { "PackPixels": true } },
+    { "$type": "Export", "Format": "Code.Cpp", "File": "output/code/photo.hpp", "Options": { "Rows": true } },
+    { "$type": "Export", "Format": "Code.CSharp", "File": "output/code/Photo.cs", "Options": { "PixelFormat": "Rgb565" } },
+    { "$type": "Export", "Format": "Code.Python", "File": "output/code/photo.py", "Options": { "Rows": true, "Python": "Bytes" } },
+    { "$type": "Export", "Format": "Text.Xpm", "File": "output/code/photo.xpm" }
+  ]
+}

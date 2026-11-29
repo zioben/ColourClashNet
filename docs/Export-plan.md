@@ -1,6 +1,6 @@
 # Export – work plan
 
-Status: **approved**, decisions in section 0; nothing implemented yet.
+Status: **implemented** (phases 1-4); see the README section "Export". Notes at the end.
 
 ## 0. Decisions
 
@@ -275,3 +275,17 @@ The code and assembly exports carry the same information as comments at the top 
    assembler checks in the CI, C64 FLI.
 
 Each phase ends with tests, example pipelines (folder `PipelineExamples/Export`) and README updates.
+
+## Implementation notes
+
+- Code in `ColourClashLib/Export`: `MachineData.cs` (models), `MachineEncoders.cs` (encoders and `MachineDataResolver`),
+  `CodeExport.cs`, `AmigaExport.cs`, `C64Export.cs` (with the BASIC V2 tokenizer), `Z80Export.cs`, `ExportRegistry.cs`.
+- Transformations changed: the Amiga transformation keeps the HAM base palette (`IMachineDataSource`); the other
+  platforms are encoded exactly from the output image with the settings of the transformation, so no other change was needed.
+- EHB from an image: the base colors are chosen from the brightest color down; a color is a base unless it is the half of a
+  base already chosen, so a chain c, c/2, c/4 needs the fewest bases.
+- Checked: C and C++ headers compiled with gcc / g++, Python modules imported, ACME viewers assembled (the bitmap,
+  screen, color and background bytes in the program are the Koala data). Not checked: AsmOne and sjasmplus sources
+  (no assembler available in the build environment), real machines and emulators.
+- Not done: sprites (paused), Art Studio (layout to be checked against a reference file), other assembler dialects,
+  `.prg` / `.tap` / `.sna` written directly, assembler checks in the CI, AGA viewer (the AsmOne viewer is OCS/ECS).

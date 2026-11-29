@@ -1,5 +1,6 @@
 ﻿using ColourClashNet.Color;
 using ColourClashNet.Color.Transformation;
+using ColourClashNet.Export;
 using ColourClashNet.Imaging;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
@@ -40,6 +41,7 @@ namespace ColourClash
                     "template" => Template(arguments),
                     "list" => List(),
                     "charset" => Charset(arguments),
+                    "formats" => Formats(),
                     _ => Usage($"unknown command '{args[0]}'"),
                 };
             }
@@ -207,6 +209,16 @@ namespace ColourClash
         }
 
         /// <summary>
+        /// <c>formats</c>: prints the export formats usable in an <c>Export</c> pipeline step.
+        /// </summary>
+        static int Formats()
+        {
+            foreach (var format in ExportRegistry.Formats)
+                Console.WriteLine($"{format.Id,-20} {format.Extension,-9} {format.Description}");
+            return ExitOk;
+        }
+
+        /// <summary>
         /// <c>charset [name|file] [--output sheet.png]</c>: lists the built-in character sets, or writes a set as a tile sheet
         /// image plus its <c>.json</c> descriptor, ready to be edited and used as <c>CharacterSetFile</c>.
         /// </summary>
@@ -297,6 +309,8 @@ namespace ColourClash
             Console.WriteLine("      prints a pipeline with the default options of a transformation (redirect it to a .json file)");
             Console.WriteLine($"  {name.Name} list");
             Console.WriteLine("      lists the transformations");
+            Console.WriteLine($"  {name.Name} formats");
+            Console.WriteLine("      lists the export formats (Export step of a pipeline)");
             Console.WriteLine($"  {name.Name} charset [<set | file>] [--output <sheet.png>]");
             Console.WriteLine("      lists the character sets, or writes one as an editable tile sheet with its .json descriptor");
             Console.WriteLine();
