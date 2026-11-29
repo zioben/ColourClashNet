@@ -63,15 +63,18 @@ from the run page (artifact `sample-pipeline-results`).
 | `atari-atascii.json` | Atari 8 bit ATASCII, two blues |
 | `custom-shades.json` | Custom character set from a tile sheet: `Charsets/shades.png` + `Charsets/shades.charset.json` |
 
-### Export (`Export` step)
+### Export (`Export` and `Viewer` steps)
+The `Export` steps write the data, the `Viewer` steps the programs that show them.
+
 | File | Result |
 |-|-|
-| `c64-koala.json` | C64 multicolor: Koala, ACME source with viewer, binary with BASIC loader, raw files |
-| `c64-petscii.json` | C64 PETSCII screen: BASIC program with DATA lines, ACME source with viewer |
-| `amiga-ham6.json` | Amiga HAM6: IFF ILBM, AsmOne source with viewer, bitplanes with 12 bit palette |
+| `c64-koala.json` | C64 multicolor: Koala, raw files, ACME data, binary; ACME viewer and BASIC loader |
+| `c64-petscii.json` | C64 PETSCII screen: ACME data, binary; ACME viewer, BASIC loader, BASIC with DATA lines |
+| `amiga-ham6.json` | Amiga HAM6: IFF ILBM, AsmOne data, bitplanes with 12 bit palette; AsmOne viewer |
 | `amiga-aga-256.json` | Amiga AGA 256 colors: IFF ILBM, interleaved bitplanes, AsmOne data for the 4x fetch mode |
-| `zx-spectrum.json` | ZX Spectrum: `.scr`, sjasmplus source with viewer |
-| `cpc-mode0.json` | Amstrad CPC mode 0: `.scr` with AMSDOS header and BASIC loader, sjasmplus source with viewer |
+| `atari-st.json` | Atari ST low resolution: Degas, Degas Elite, NEOchrome, raw, Devpac data; Devpac viewer |
+| `zx-spectrum.json` | ZX Spectrum: `.scr`, tape, sjasmplus data; sjasmplus viewer and BASIC loader tape |
+| `cpc-mode0.json` | Amstrad CPC mode 0: `.scr` with AMSDOS header, sjasmplus data; BASIC and sjasmplus viewers |
 | `source-code.json` | C (packed pixels), C++ (rows), C# (RGB565), Python (rows of bytes), XPM |
 
 ### Blob processing

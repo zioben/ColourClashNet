@@ -289,3 +289,16 @@ Each phase ends with tests, example pipelines (folder `PipelineExamples/Export`)
   (no assembler available in the build environment), real machines and emulators.
 - Not done: sprites (paused), Art Studio (layout to be checked against a reference file), other assembler dialects,
   `.prg` / `.tap` / `.sna` written directly, assembler checks in the CI, AGA viewer (the AsmOne viewer is OCS/ECS).
+
+## Viewers and Atari ST (second iteration)
+
+- The viewers are kept apart from the exports: `ColourClashLib/Export/Viewers` (`ViewerRegistry`, one class per platform),
+  pipeline step `Viewer`, menu **Export > Viewers**. An export writes the data only; a viewer names the export format of
+  the data it reads (`DataFormatId`) and writes only the program.
+- Assembly viewers for every platform (AsmOne, Devpac / vasm, ACME, sjasmplus) and BASIC viewers for the 8 bit machines
+  (C64 BASIC V2, tokenized; Sinclair BASIC on a `.tap`; Locomotive BASIC as text).
+- New data formats for the BASIC viewers: `C64.Prg` (bitmap at $5C00), `C64Text.Prg` (text screen at $C000),
+  `Zx.Tap` (screen as a CODE block).
+- Atari ST: `AtariStScreen` (low, medium, high), Degas, Degas Elite (PackBits per line and plane), NEOchrome, raw,
+  Devpac data and a GEMDOS viewer; ST or STE palette words.
+

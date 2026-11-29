@@ -1,6 +1,7 @@
 using ColourClashNet.Color;
 using ColourClashNet.Color.Transformation;
 using ColourClashNet.Export;
+using ColourClashNet.Export.Viewers;
 using ColourClashNet.Imaging;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Pipeline;

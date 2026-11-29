@@ -1,6 +1,7 @@
 ﻿using ColourClashNet.Color;
 using ColourClashNet.Color.Transformation;
 using ColourClashNet.Export;
+using ColourClashNet.Export.Viewers;
 using ColourClashNet.Imaging;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
@@ -209,12 +210,17 @@ namespace ColourClash
         }
 
         /// <summary>
-        /// <c>formats</c>: prints the export formats usable in an <c>Export</c> pipeline step.
+        /// <c>formats</c>: prints the export formats (<c>Export</c> step) and the viewers (<c>Viewer</c> step).
         /// </summary>
         static int Formats()
         {
+            Console.WriteLine("Export formats (Export step):");
             foreach (var format in ExportRegistry.Formats)
-                Console.WriteLine($"{format.Id,-20} {format.Extension,-9} {format.Description}");
+                Console.WriteLine($"  {format.Id,-20} {format.Extension,-9} {format.Description}");
+            Console.WriteLine();
+            Console.WriteLine("Viewers (Viewer step), with the export format of the data they read:");
+            foreach (var viewer in ViewerRegistry.Viewers)
+                Console.WriteLine($"  {viewer.Id,-20} {viewer.Language,-17} data {viewer.DataFormatId ?? "(included)",-16} {viewer.Description}");
             return ExitOk;
         }
 
@@ -310,7 +316,7 @@ namespace ColourClash
             Console.WriteLine($"  {name.Name} list");
             Console.WriteLine("      lists the transformations");
             Console.WriteLine($"  {name.Name} formats");
-            Console.WriteLine("      lists the export formats (Export step of a pipeline)");
+            Console.WriteLine("      lists the export formats and the viewers (Export and Viewer steps of a pipeline)");
             Console.WriteLine($"  {name.Name} charset [<set | file>] [--output <sheet.png>]");
             Console.WriteLine("      lists the character sets, or writes one as an editable tile sheet with its .json descriptor");
             Console.WriteLine();

@@ -1,6 +1,7 @@
 ﻿using ColourClashNet.Color;
 using ColourClashNet.Color.Transformation;
 using ColourClashNet.Export;
+using ColourClashNet.Export.Viewers;
 using ColourClashNet.Imaging.Shapes;
 using ColourClashNet.Imaging.Text;
 using ColourClashProcessing.Blob;
@@ -115,6 +116,7 @@ namespace ColourClashNet.Pipeline
     [JsonDerivedType(typeof(SaveStep), "Save")]
     [JsonDerivedType(typeof(ExportTextStep), "ExportText")]
     [JsonDerivedType(typeof(ExportStep), "Export")]
+    [JsonDerivedType(typeof(ViewerStep), "Viewer")]
     public abstract record PipelineStep
     {
         /// <summary>
@@ -481,6 +483,41 @@ namespace ColourClashNet.Pipeline
                 yield return $"{nameof(Format)} is missing";
             else if (ExportRegistry.Find(Format) == null)
                 yield return $"{nameof(Format)} '{Format}' is not a known export format";
+            if (string.IsNullOrWhiteSpace(File))
+                yield return $"{nameof(File)} is missing";
+            if (Options == null)
+                yield return $"{nameof(Options)} are missing";
+            else
+                foreach (var error in Options.Validate())
+                    yield return $"{nameof(Options)} : {error}";
+        }
+    }
+
+    /// <summary>
+    /// Writes a viewer (see <see cref="ViewerRegistry"/>): an assembly or BASIC program that shows the data written by the
+    /// export format of the viewer. The data are not written by this step: add the <see cref="ExportStep"/> of the data too.
+    /// </summary>
+    public sealed record ViewerStep : PipelineStep
+    {
+        /// <summary>Viewer id, e.g. <c>C64.Basic</c>, <c>Amiga.AsmOne</c>, <c>AtariSt.Devpac</c> (command line: <c>formats</c>).</summary>
+        public string Format { get; init; } = string.Empty;
+
+        /// <summary>Viewer file; relative to the pipeline file.</summary>
+        public string File { get; init; } = string.Empty;
+
+        /// <summary>Viewer settings: data file name, labels, border.</summary>
+        public ViewerOptions Options { get; init; } = new();
+
+        /// <inheritdoc/>
+        public override string Kind => $"Viewer {Format}";
+
+        /// <inheritdoc/>
+        public override IEnumerable<string> Validate()
+        {
+            if (string.IsNullOrWhiteSpace(Format))
+                yield return $"{nameof(Format)} is missing";
+            else if (ViewerRegistry.Find(Format) == null)
+                yield return $"{nameof(Format)} '{Format}' is not a known viewer";
             if (string.IsNullOrWhiteSpace(File))
                 yield return $"{nameof(File)} is missing";
             if (Options == null)

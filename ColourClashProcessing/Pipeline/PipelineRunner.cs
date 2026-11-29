@@ -1,5 +1,6 @@
 using ColourClashNet.Color.Transformation;
 using ColourClashNet.Export;
+using ColourClashNet.Export.Viewers;
 using ColourClashNet.Imaging;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
@@ -324,6 +325,23 @@ namespace ColourClashNet.Pipeline
                         catch (ArgumentException ex)
                         {
                             return (null, $"{export.Format} : {ex.Message}", double.NaN);
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            return (null, $"cannot write {path} : {ex.Message}", double.NaN);
+                        }
+                    }
+                case ViewerStep viewer:
+                    {
+                        var path = ResolvePath(viewer.File);
+                        try
+                        {
+                            var (files, warnings) = ViewerRegistry.Write(viewer.Format, path, image, lastOptions, lastData, viewer.Options);
+                            return (image, $"{viewer.Format} viewer : {files.Count} files written{(warnings.Count > 0 ? $", {warnings.Count} warnings: {warnings[0]}" : "")}", double.NaN);
+                        }
+                        catch (ArgumentException ex)
+                        {
+                            return (null, $"{viewer.Format} viewer : {ex.Message}", double.NaN);
                         }
                         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                         {

@@ -102,9 +102,9 @@ namespace ColourClashNet.Export
         [Category("C64"), Description("Bitmap mode: from the transformation, hires or multicolor")]
         public C64ExportMode C64Mode { get; init; } = C64ExportMode.Auto;
 
-        /// <summary>Border color of the viewers and loaders (platform color number), -1 = background / black.</summary>
-        [Category("Viewer"), Description("Border color number of the viewers, -1 = background or black")]
-        public int Border { get; init; } = -1;
+        /// <summary>Atari STE palette: 4 bits per channel (12 bit) instead of the 3 bits of the ST.</summary>
+        [Category("Atari ST"), Description("STE palette, 4 bits per channel (ST: 3 bits)")]
+        public bool AtariSte { get; init; }
 
         /// <summary>Amstrad CPC mode (0, 1, 2), -1 = from the transformation or the image width.</summary>
         [Category("CPC"), Description("CPC mode 0/1/2, -1 = from the transformation")]
@@ -140,9 +140,14 @@ namespace ColourClashNet.Export
         /// <summary>
         /// Identifier from <see cref="Name"/> or <paramref name="fileName"/>: letters, digits and '_', not starting with a digit.
         /// </summary>
-        public string Identifier(string fileName)
+        public string Identifier(string fileName) => MakeIdentifier(Name, fileName);
+
+        /// <summary>
+        /// Identifier from <paramref name="name"/>, or from <paramref name="fileName"/> when the name is empty.
+        /// </summary>
+        public static string MakeIdentifier(string? name, string fileName)
         {
-            var raw = string.IsNullOrWhiteSpace(Name) ? Path.GetFileNameWithoutExtension(fileName) : Name;
+            var raw = string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(fileName) : name;
             var sb = new StringBuilder();
             foreach (char c in raw)
                 sb.Append(char.IsAsciiLetterOrDigit(c) ? c : '_');

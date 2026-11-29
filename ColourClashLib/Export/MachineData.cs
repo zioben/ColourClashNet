@@ -489,4 +489,108 @@ namespace ColourClashNet.Export
             return new ImageData().Create(matrix);
         }
     }
+
+    /// <summary>
+    /// Atari ST resolutions.
+    /// </summary>
+    public enum AtariStResolution
+    {
+        /// <summary>320x200, 16 colors, 4 interleaved planes.</summary>
+        Low,
+        /// <summary>640x200, 4 colors, 2 interleaved planes.</summary>
+        Medium,
+        /// <summary>640x400, monochrome.</summary>
+        High,
+    }
+
+    /// <summary>
+    /// Atari ST screen: 32000 bytes of interleaved bitplanes (one word per plane every 16 pixels) and 16 palette colors.
+    /// </summary>
+    public sealed class AtariStScreen : MachineDataModel
+    {
+        /// <summary>Creates an empty screen.</summary>
+        public AtariStScreen(AtariStResolution resolution)
+        {
+            Resolution = resolution;
+        }
+
+        /// <summary>Resolution.</summary>
+        public AtariStResolution Resolution { get; }
+
+        /// <summary>Width in pixels.</summary>
+        public int Width => Resolution == AtariStResolution.Low ? 320 : 640;
+
+        /// <summary>Height in pixels.</summary>
+        public int Height => Resolution == AtariStResolution.High ? 400 : 200;
+
+        /// <summary>Bitplanes: 4, 2 or 1.</summary>
+        public int Planes => Resolution switch { AtariStResolution.Low => 4, AtariStResolution.Medium => 2, _ => 1 };
+
+        /// <summary>Colors of the resolution: 16, 4 or 2.</summary>
+        public int Colors => 1 << Planes;
+
+        /// <summary>Bytes of a screen line (160, or 80 in high resolution).</summary>
+        public int BytesPerLine => Resolution == AtariStResolution.High ? 80 : 160;
+
+        /// <summary>Screen memory: 32000 bytes.</summary>
+        public byte[] Data { get; } = new byte[32000];
+
+        /// <summary>The 16 palette colors (only the first <see cref="Colors"/> are used).</summary>
+        public int[] Palette { get; } = new int[16];
+
+        /// <summary>
+        /// Palette word of a color: ST <c>$0RGB</c> with 3 bits per channel, or STE with 4 bits per channel
+        /// (the lowest bit of each channel is stored in bit 3).
+        /// </summary>
+        public static int PaletteWord(int rgb, bool ste)
+        {
+            int Channel(int value)
+            {
+                if (!ste)
+                    return value >> 5;
+                int v = value >> 4;
+                return (v >> 1) | ((v & 1) << 3);
+            }
+            return (Channel(rgb.ToR()) << 8) | (Channel(rgb.ToG()) << 4) | Channel(rgb.ToB());
+        }
+
+        /// <summary>Sets pixel (<paramref name="x"/>, <paramref name="y"/>) to palette index <paramref name="index"/>.</summary>
+        public void SetPixel(int x, int y, int index)
+        {
+            int offset = y * BytesPerLine + (x / 16) * Planes * 2;
+            int bit = 15 - (x % 16);
+            for (int p = 0; p < Planes; p++)
+            {
+                int word = (Data[offset + p * 2] << 8) | Data[offset + p * 2 + 1];
+                word = (index & (1 << p)) != 0 ? word | (1 << bit) : word & ~(1 << bit);
+                Data[offset + p * 2] = (byte)(word >> 8);
+                Data[offset + p * 2 + 1] = (byte)word;
+            }
+        }
+
+        /// <summary>Palette index of pixel (<paramref name="x"/>, <paramref name="y"/>).</summary>
+        public int GetPixel(int x, int y)
+        {
+            int offset = y * BytesPerLine + (x / 16) * Planes * 2;
+            int bit = 15 - (x % 16);
+            int index = 0;
+            for (int p = 0; p < Planes; p++)
+            {
+                int word = (Data[offset + p * 2] << 8) | Data[offset + p * 2 + 1];
+                if ((word & (1 << bit)) != 0)
+                    index |= 1 << p;
+            }
+            return index;
+        }
+
+        /// <inheritdoc/>
+        public override ImageData Render()
+        {
+            var matrix = new int[Height, Width];
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                    matrix[y, x] = Palette[GetPixel(x, y)];
+            return new ImageData().Create(matrix);
+        }
+    }
 }
