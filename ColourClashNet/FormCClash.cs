@@ -3,6 +3,7 @@ using ColourClashNet.Components;
 using ColourClashNet.Controls;
 using ColourClashNet.Drawing;
 using ColourClashNet.Export;
+using ColourClashNet.Export.Viewers;
 using ColourClashNet.Imaging;
 using ColourClashNet.Log;
 using ColourClashNet.Pipeline;
@@ -359,14 +360,90 @@ namespace ColourClashNet
                 }
                 exportToolStripMenuItem.DropDownItems.Add(groupItem);
             }
+            // Viewers: a separate menu, they write the program that shows the data, not the data
+            var viewersItem = new ToolStripMenuItem("Viewers");
+            var viewerItems = new List<(ToolStripMenuItem Item, ViewerFormat Viewer)>();
+            foreach (var group in ViewerRegistry.Viewers.GroupBy(v => v.Group))
+            {
+                var groupItem = new ToolStripMenuItem(groupNames.GetValueOrDefault(group.Key, group.Key));
+                foreach (var viewer in group)
+                {
+                    var item = new ToolStripMenuItem($"{viewer.Name} ({viewer.Language})")
+                    {
+                        ToolTipText = viewer.Description + (viewer.DataFormatId != null ? $"\nData: export {viewer.DataFormatId}" : ""),
+                    };
+                    item.Click += (s, e) => WriteViewer(viewer);
+                    groupItem.DropDownItems.Add(item);
+                    viewerItems.Add((item, viewer));
+                }
+                viewersItem.DropDownItems.Add(groupItem);
+            }
+            exportToolStripMenuItem.DropDownItems.Add(new ToolStripSeparator());
+            exportToolStripMenuItem.DropDownItems.Add(viewersItem);
+
             exportToolStripMenuItem.DropDownOpening += (s, e) =>
             {
                 var manager = SelectedColorAnalyzer?.ColorManager;
-                var available = ExportRegistry.ForData(manager?.DataProcessed, manager?.LastProcessedOptions, manager?.LastMachineData, exportOptions)
-                    .Select(f => f.Id).ToHashSet();
+                var formats = ExportRegistry.ForData(manager?.DataProcessed, manager?.LastProcessedOptions, manager?.LastMachineData, exportOptions);
+                var available = formats.Select(f => f.Id).ToHashSet();
                 foreach (var (item, format) in items)
                     item.Enabled = available.Contains(format.Id);
+                var models = formats.Select(f => f.ModelType).ToHashSet();
+                foreach (var (item, viewer) in viewerItems)
+                    item.Enabled = models.Contains(viewer.ModelType);
             };
+        }
+
+        // Settings of the viewers, kept between two viewers
+        ViewerOptions viewerOptions = new();
+
+        /// <summary>
+        /// Writes a viewer for the processed image of the selected tab: viewer settings, file name, then a summary that
+        /// names the data file to export with the data format of the viewer.
+        /// </summary>
+        void WriteViewer(ViewerFormat viewer)
+        {
+            string sM = nameof(WriteViewer);
+            var analyzer = SelectedColorAnalyzer;
+            var manager = analyzer?.ColorManager;
+            if (manager?.DataProcessed == null)
+            {
+                MessageBox.Show(this, "There is no processed image.", "Viewer", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var options = EditOptions($"Viewer: {viewer.Name}", viewer.Description, viewerOptions with { });
+            if (options == null)
+                return;
+            var errors = options.Validate().ToList();
+            if (errors.Count > 0)
+            {
+                MessageBox.Show(this, string.Join("\n", errors), "Viewer settings", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            viewerOptions = options;
+            using var dialog = new SaveFileDialog
+            {
+                Title = $"Viewer: {viewer.Name}",
+                Filter = $"{viewer.Name} (*{viewer.Extension})|*{viewer.Extension}|All files (*.*)|*.*",
+                FileName = (string.IsNullOrEmpty(analyzer!.DisplayName) ? "image" : analyzer.DisplayName) + "-viewer" + viewer.Extension,
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+                return;
+            try
+            {
+                var (files, _) = ViewerRegistry.Write(viewer.Id, dialog.FileName, manager.DataProcessed, manager.LastProcessedOptions, manager.LastMachineData, options, exportOptions);
+                LogMan.Message(nameof(FormCClash), sM, $"{viewer.Id} : {string.Join(", ", files)}");
+                var dataFile = string.IsNullOrWhiteSpace(options.DataFile) ? ViewerRegistry.DefaultDataFile(viewer, dialog.FileName) : options.DataFile;
+                var text = $"Written:\n{string.Join("\n", files.Select(Path.GetFileName))}";
+                if (viewer.DataFormatId != null)
+                    text += $"\n\nThe viewer reads {dataFile}: export it with \"{ExportRegistry.Find(viewer.DataFormatId)?.Name}\" in the same folder.";
+                MessageBox.Show(this, text, $"Viewer: {viewer.Name}", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+            {
+                LogMan.Error(nameof(FormCClash), sM, $"{viewer.Id} viewer failed : {ex.Message}", ex);
+                MessageBox.Show(this, ex.Message, $"Viewer: {viewer.Name}", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         /// <summary>
@@ -417,17 +494,33 @@ namespace ColourClashNet
         ExportOptions? EditExportOptions(ExportFormat format)
         {
             // The grid edits the record in place through its init setters: work on a copy
-            var options = exportOptions with { };
+            var options = EditOptions($"Export {format.Name}", format.Description, exportOptions with { });
+            if (options == null)
+                return null;
+            var errors = options.Validate().ToList();
+            if (errors.Count > 0)
+            {
+                MessageBox.Show(this, string.Join("\n", errors), "Export settings", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return null;
+            }
+            return options;
+        }
+
+        /// <summary>
+        /// Dialog that edits <paramref name="options"/> in a property grid; returns them, or null when cancelled.
+        /// </summary>
+        T? EditOptions<T>(string title, string descriptionText, T options) where T : class
+        {
             using var form = new Form
             {
-                Text = $"Export {format.Name}",
+                Text = title,
                 Size = new Size(460, 520),
                 StartPosition = FormStartPosition.CenterParent,
                 MinimizeBox = false,
                 MaximizeBox = false,
                 ShowInTaskbar = false,
             };
-            var description = new Label { Dock = DockStyle.Top, Height = 44, Padding = new Padding(6), Text = format.Description };
+            var description = new Label { Dock = DockStyle.Top, Height = 44, Padding = new Padding(6), Text = descriptionText };
             var grid = new PropertyGrid { Dock = DockStyle.Fill, SelectedObject = options, ToolbarVisible = false };
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(4) };
             var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Width = 90 };
@@ -439,15 +532,7 @@ namespace ColourClashNet
             form.Controls.Add(buttons);
             form.AcceptButton = ok;
             form.CancelButton = cancel;
-            if (form.ShowDialog(this) != DialogResult.OK)
-                return null;
-            var errors = options.Validate().ToList();
-            if (errors.Count > 0)
-            {
-                MessageBox.Show(this, string.Join("\n", errors), "Export settings", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return null;
-            }
-            return options;
+            return form.ShowDialog(this) == DialogResult.OK ? options : null;
         }
 
         #endregion

@@ -328,6 +328,7 @@ A pipeline is a JSON file with an ordered list of steps; each step works on the 
 | `Save` | `File`, `Format` (`Auto`, `Png`, `Bmp`, `Jpg`, `IndexedBmp`), `Quality` | saves the current image |
 | `ExportText` | `File`, `Format` (`Auto`, `Text`, `Ansi`, `C64Screen`) | writes the text screen of the last text transformation (AsciiArt, C64 text modes) |
 | `Export` | `Format` (see `formats`), `File`, `Options` | writes the result in a machine or source code format (see [Export](#export)) |
+| `Viewer` | `Format` (see `formats`), `File`, `Options` (`DataFile`, `Name`, `Border`) | writes the program that shows the exported data (see [Viewers](#viewers)) |
 
 Every step accepts an optional `Label`. Relative paths are relative to the folder of the pipeline file.
 
@@ -427,7 +428,8 @@ Images:
 - 8 bit indexed BMP with optional width alignment (`ImageTools.SaveImageAsIndexedBitmap`);
 - text screens as text, ANSI art and C64 screen data (see [Text art](#text-art)).
 
-Machine and source code formats (namespace `ColourClashNet.Export`, pipeline step `Export`, menu **Export** of the application):
+Machine and source code formats (namespace `ColourClashNet.Export`, pipeline step `Export`, menu **Export** of the application).
+An export writes **data only**; the programs that show the data are the [viewers](#viewers).
 
 | Id | Files |
 |-|-|
@@ -437,29 +439,57 @@ Machine and source code formats (namespace `ColourClashNet.Export`, pipeline ste
 | `Amiga.Palette` | palette only |
 | `Amiga.Ilbm` | IFF ILBM: BMHD, CMAP, CAMG (HAM, EHB, hires, lace), BODY (ByteRun1 optional) |
 | `Amiga.AsmOne` | AsmOne / AsmPro / Devpac data: EQUs, bitplanes in chip RAM aligned with `CNOP` for the fetch mode (1x / 2x / 4x), palette as 12 bit words or AGA high / low nibbles, line palettes |
-| `Amiga.AsmOneViewer` | data source plus a separate viewer source (copper list, OCS/ECS lores: up to 32 colors, EHB, HAM6) |
+| `AtariSt.Degas`, `AtariSt.DegasElite`, `AtariSt.Neo` | Degas (`.pi1` / `.pi2` / `.pi3`, 32034 bytes), Degas Elite compressed (`.pc1` ...), NEOchrome (`.neo`, 32128 bytes) |
+| `AtariSt.Raw`, `AtariSt.Devpac` | 32000 byte screen and 16 word palette; Devpac / vasm data source |
 | `C64.Koala` | Koala Painter (multicolor, 10003 bytes) |
 | `C64.Raw` | `.bitmap`, `.screen`, `.color` |
-| `C64.BasicLoader` | binary loaded at $5C00 and a BASIC program (`-loader.prg`, `-loader.bas`) that loads and shows it |
-| `C64.Acme`, `C64.AcmeViewer` | ACME `!byte` source; the viewer (separate source) starts with `RUN` |
-| `C64Text.Basic`, `C64Text.Acme` | PETSCII text screen: BASIC with `DATA` lines (tokenized `.prg` and `.bas`), ACME source and viewer |
-| `Zx.Scr`, `Zx.Sjasm` | 6912 byte `.scr`; sjasmplus source and viewer that writes a `.sna` |
-| `Cpc.Scr`, `Cpc.Raw`, `Cpc.Sjasm` | 16 KB screen with AMSDOS header and a BASIC loader, raw screen, sjasmplus source and viewer (firmware calls) |
+| `C64.Prg` | binary loaded at $5C00 (screen, bitmap at $6000, color RAM, background) for the BASIC viewer |
+| `C64.Acme` | ACME `!byte` source |
+| `C64Text.Prg`, `C64Text.Acme` | PETSCII text screen: binary at $C000 for the BASIC viewer, ACME source |
+| `Zx.Scr`, `Zx.Tap`, `Zx.Sjasm` | 6912 byte `.scr`; tape with the screen as a CODE block (`LOAD "name" SCREEN$`); sjasmplus source |
+| `Cpc.Scr`, `Cpc.Raw`, `Cpc.Sjasm` | 16 KB screen with AMSDOS header, raw screen, sjasmplus source |
 
-- **Machine data**: every format works on a model of the machine data (`IndexedImage`, `AmigaPlanarImage`, `C64Bitmap`,
-  `ZxScreen`, `CpcScreen`, `TextScreen`). The transformations keep what the image cannot tell
+- **Machine data**: every format works on a model of the machine data (`IndexedImage`, `AmigaPlanarImage`, `AtariStScreen`,
+  `C64Bitmap`, `ZxScreen`, `CpcScreen`, `TextScreen`). The transformations keep what the image cannot tell
   (`IMachineDataSource`: the HAM base palette of the Amiga transformation, the text screens); the rest is encoded from
-  the image (`image.ToC64Bitmap(...)`, `image.ToAmigaPlanar(...)`, `image.ToZxScreen()`, `image.ToCpcScreen(mode)`),
-  with the settings of the transformation. The encoders check the limits of the platform: an image that breaks them is
-  still exported with the nearest allowed colors, and the problems are listed as warnings.
-- **Typed API**: extension methods on the models, e.g. `c64.ToKoala()`, `planar.ToIlbm(true)`, `planar.ToAsmOne(options, "pic")`,
-  `zx.ToScr()`, `indexed.ToSourceCode(CodeLanguage.C, options, "logo")`; `ExportRegistry` adds the runtime match
+  the image (`image.ToC64Bitmap(...)`, `image.ToAmigaPlanar(...)`, `image.ToAtariStScreen()`, `image.ToZxScreen()`,
+  `image.ToCpcScreen(mode)`), with the settings of the transformation. The encoders check the limits of the platform:
+  an image that breaks them is still exported with the nearest allowed colors, and the problems are listed as warnings.
+- **Typed API**: extension methods on the models, e.g. `c64.ToKoala()`, `planar.ToIlbm(true)`, `st.ToDegasElite(false)`,
+  `zx.ToTap("photo")`, `indexed.ToSourceCode(CodeLanguage.C, options, "logo")`; `ExportRegistry` adds the runtime match
   (`ForData` lists the formats available for a result) used by pipelines, the command line and the UI.
 - **Descriptions**: every raw file gets a `.txt` file with the same name (`photo.bpl.txt`): source, transformation,
   platform, size, depth, bytes per row, layout, palette, warnings. Sources carry the same text as comments.
-- **Assemblers**: AsmOne (68000), ACME (6502), sjasmplus (Z80). The viewers are separate sources that include the data source.
-  The ACME sources are checked with ACME; the AsmOne and sjasmplus sources have not been assembled yet.
-- **BASIC**: small data (text screens) in `DATA` lines; bitmaps through the loader (`LOAD "NAME",8,1`).
+- **Atari ST**: low (320x200, 16 colors), medium (640x200, 4) and high (640x400, 2) resolution, chosen from the image size;
+  palette words for the ST (3 bits per channel) or, with `AtariSte`, the STE (4 bits).
+
+### Viewers
+A viewer is a program that shows the exported data. Viewers are kept apart from the exports (namespace
+`ColourClashNet.Export.Viewers`, `ViewerRegistry`, pipeline step `Viewer`, menu **Export > Viewers**): each one names the
+export format of the data it reads, and the viewer step writes only the program.
+Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
+
+| Id | Language | Data (export) | What it does |
+|-|-|-|-|
+| `Amiga.AsmOne` | AsmOne | `Amiga.AsmOne` | includes the data; copper list with palette and line palettes; OCS/ECS lores (32 colors, EHB, HAM6) |
+| `AtariSt.Devpac` | Devpac / vasm | `AtariSt.Devpac` | includes the data; GEMDOS program: resolution, palette, copy to the screen, a key quits and restores |
+| `C64.Acme` | ACME | `C64.Acme` | includes the data at $2000, BASIC stub (`RUN`) |
+| `C64.Basic` | BASIC V2 | `C64.Prg` | `LOAD "NAME",8,1`, VIC bank 1, color RAM copy (tokenized `.prg` and `.bas`) |
+| `C64Text.Acme` | ACME | `C64Text.Acme` | copies screen codes and colors, selects the character set |
+| `C64Text.Basic` | BASIC V2 | `C64Text.Prg` | loads the binary at $C000 and copies it |
+| `C64Text.BasicData` | BASIC V2 | (included) | the screen in `DATA` lines: small data, no data file |
+| `Zx.Sjasm` | sjasmplus | `Zx.Sjasm` | includes the data, copies it to $4000, writes a `.sna` |
+| `Zx.Basic` | Sinclair BASIC | `Zx.Tap` | tape with `LOAD "name" SCREEN$` (autostart); put it before the screen tape (`copy /b loader.tap + photo.tap all.tap`) |
+| `Cpc.Sjasm` | sjasmplus | `Cpc.Sjasm` | includes the data; firmware calls for mode, inks and border; `SAVEBIN` for &4000 |
+| `Cpc.Basic` | Locomotive BASIC | `Cpc.Scr` | `MODE`, `INK`, `BORDER`, `LOAD "NAME.SCR",&C000` |
+
+- `DataFile` names the data file (default: the viewer file name without `-viewer`, with the extension of the data format);
+  `Name` the labels of the data source (default: the data file name, as the export does).
+- **Assembled by the tests** (`TestAssemblers`): the AsmOne viewers (HAM6, EHB interleaved, scanline with copper palettes),
+  the AGA data (4x fetch) and the Atari ST viewer with **vasm** (`vasmm68k_mot`, `-Fhunkexe` / `-Ftos -devpac`), the C64
+  viewers with **ACME**; every program is checked to hold the exported data (bitplanes, screen, palette).
+  The tests find the assemblers through `VASM_M68K` / `ACME` or the PATH and are skipped without them; the CI builds both
+  from source. Not checked: the sjasmplus sources, and no viewer has been run on a real machine or an emulator.
 
 ### Logging
 `LogMan` (project `ColourClashSupport`) writes every message to `System.Diagnostics.Trace`, to a rolling NLog file
@@ -492,8 +522,14 @@ but the UI and the `XUnitTester` project run on Windows only. The tests are a se
 ```bash
 dotnet run --project XUnitTester/XUnitTester.csproj
 ```
+The assembler tests (`TestAssemblers`) need vasm and ACME; without them they are skipped:
+```bash
+VASM_M68K=/path/to/vasmm68k_mot ACME=/path/to/acme dotnet run --project XUnitTester/XUnitTester.csproj
+```
+vasm: `make CPU=m68k SYNTAX=mot` in the sources from http://sun.hasenbraten.de/vasm; ACME: https://github.com/meonwax/acme.
 
-**Continuous integration**: `.github/workflows/ci.yml` builds the solution, runs the tests, then validates and runs
+**Continuous integration**: `.github/workflows/ci.yml` builds the solution, builds vasm and ACME (MSYS2 / MinGW), runs the tests
+(the assembler tests included), then validates and runs
 every example pipeline with the command line tool, on every push and pull request (Windows runner, .NET 10).
 The images produced by the examples can be downloaded from the run page (artifact `sample-pipeline-results`).
 

@@ -13,6 +13,51 @@ namespace ColourClashNet.Export
         /// <summary>The standard 6912 byte <c>.scr</c> file: bitmap then attributes.</summary>
         public static byte[] ToScr(this ZxScreen screen) => screen.Bitmap.Concat(screen.Attributes).ToArray();
 
+        /// <summary>
+        /// Tape file (<c>.tap</c>) with the screen as a CODE block (16384, 6912), loadable with <c>LOAD "name" SCREEN$</c>.
+        /// </summary>
+        /// <param name="tapeName">Name of the block on the tape (at most 10 characters)</param>
+        public static byte[] ToTap(this ZxScreen screen, string tapeName)
+            => TapFile(tapeName, 3, screen.ToScr(), 16384, 32768);
+
+        /// <summary>
+        /// One file on a tape: header block (type, name, length, two parameters) and data block, each with its checksum.
+        /// </summary>
+        /// <param name="tapeName">Name, padded or cut to 10 characters</param>
+        /// <param name="type">0 program, 3 code</param>
+        /// <param name="data">Content</param>
+        /// <param name="parameter1">Code: start address; program: autostart line</param>
+        /// <param name="parameter2">Code: 32768; program: length of the program without variables</param>
+        public static byte[] TapFile(string tapeName, byte type, byte[] data, int parameter1, int parameter2)
+        {
+            var header = new List<byte> { 0x00, type };
+            var name = (tapeName.Length > 10 ? tapeName[..10] : tapeName).PadRight(10);
+            header.AddRange(name.Select(c => c < 128 ? (byte)c : (byte)'?'));
+            header.AddRange(new[] { (byte)data.Length, (byte)(data.Length >> 8), (byte)parameter1, (byte)(parameter1 >> 8), (byte)parameter2, (byte)(parameter2 >> 8) });
+            var body = new List<byte> { 0xFF };
+            body.AddRange(data);
+            var tape = new List<byte>();
+            foreach (var block in new[] { header, body })
+            {
+                byte checksum = 0;
+                foreach (var b in block)
+                    checksum ^= b;
+                int length = block.Count + 1;
+                tape.Add((byte)length);
+                tape.Add((byte)(length >> 8));
+                tape.AddRange(block);
+                tape.Add(checksum);
+            }
+            return tape.ToArray();
+        }
+
+        /// <summary>Tape name of a file: the file name without extension, at most 10 characters.</summary>
+        public static string TapeName(string fileName)
+        {
+            var name = Path.GetFileNameWithoutExtension(fileName);
+            return name.Length > 10 ? name[..10] : name;
+        }
+
         /// <summary>Description of a ZX screen.</summary>
         public static ExportMetadata Describe(this ZxScreen screen, ExportOptions options, string format)
         {
@@ -35,23 +80,6 @@ namespace ColourClashNet.Export
             C64Export.AppendBytes(sb, screen.Bitmap, options.ValuesPerLine, "db");
             sb.Append($"{name}_attributes:\t; 768 bytes\n");
             C64Export.AppendBytes(sb, screen.Attributes, options.ValuesPerLine, "db");
-            return sb.ToString();
-        }
-
-        /// <summary>
-        /// Separate sjasmplus viewer: copies the screen to $4000, sets the border and waits; writes a <c>.sna</c> snapshot.
-        /// </summary>
-        public static string ToSjasmViewer(this ZxScreen screen, string name, string dataFile, string snapshotFile, int border)
-        {
-            var sb = new StringBuilder();
-            sb.Append($"; ColourClashNet viewer for {dataFile}: assemble with  sjasmplus {Path.GetFileNameWithoutExtension(snapshotFile)}-viewer.asm\n");
-            sb.Append($"; it writes {snapshotFile}, a 48K snapshot that starts the viewer.\n\n");
-            sb.Append("\tDEVICE ZXSPECTRUM48\n\n\tORG #8000\n");
-            sb.Append($"start:\n\tld a,{Math.Max(0, border) & 7}\n\tout (#fe),a\t\t; border\n");
-            sb.Append($"\tld hl,{name}_bitmap\n\tld de,#4000\n\tld bc,6912\n\tldir\t\t\t; bitmap and attributes\n");
-            sb.Append(".loop:\n\tjr .loop\n\n");
-            sb.Append($"\tINCLUDE \"{dataFile}\"\n\n");
-            sb.Append($"\tSAVESNA \"{snapshotFile}\",start\n");
             return sb.ToString();
         }
 
@@ -123,40 +151,6 @@ namespace ColourClashNet.Export
             C64Export.AppendBytes(sb, screen.Inks.Select(i => (byte)i).ToArray(), options.ValuesPerLine, "db");
             sb.Append($"{name}_screen:\t; 16384 bytes for &C000\n");
             C64Export.AppendBytes(sb, screen.Data, options.ValuesPerLine, "db");
-            return sb.ToString();
-        }
-
-        /// <summary>
-        /// Separate sjasmplus viewer (firmware calls: SCR SET MODE, SCR SET INK, SCR SET BORDER), loaded at &amp;4000;
-        /// writes the binary with <c>SAVEBIN</c>, to be run with <c>MEMORY &amp;3FFF: LOAD "NAME.BIN",&amp;4000: CALL &amp;4000</c>.
-        /// </summary>
-        public static string ToSjasmViewer(this CpcScreen screen, string name, string dataFile, string binaryFile)
-        {
-            var sb = new StringBuilder();
-            sb.Append($"; ColourClashNet viewer for {dataFile}: assemble with  sjasmplus, then put {binaryFile} on a disk\n");
-            sb.Append($"; (with an AMSDOS header) and run  MEMORY &3FFF: LOAD \"{Path.GetFileName(binaryFile).ToUpperInvariant()}\",&4000: CALL &4000\n\n");
-            sb.Append("\tDEVICE NOSLOT64K\n\n\tORG #4000\n");
-            sb.Append($"start:\n\tld a,({name}_mode)\n\tcall #BC0E\t\t; SCR SET MODE\n");
-            sb.Append($"\tld hl,{name}_inks\n\txor a\n");
-            sb.Append($".inks:\n\tld b,(hl)\n\tld c,b\n\tpush af\n\tpush hl\n\tcall #BC32\t\t; SCR SET INK: pen A, colors B and C\n\tpop hl\n\tpop af\n\tinc hl\n\tinc a\n\tcp {screen.PenCount}\n\tjr nz,.inks\n");
-            sb.Append($"\tld a,({name}_border)\n\tld b,a\n\tld c,a\n\tcall #BC38\t\t; SCR SET BORDER\n");
-            sb.Append($"\tld hl,{name}_screen\n\tld de,#C000\n\tld bc,#4000\n\tldir\n");
-            sb.Append(".loop:\n\tjr .loop\n\n");
-            sb.Append($"\tINCLUDE \"{dataFile}\"\n\n");
-            sb.Append($"\tSAVEBIN \"{binaryFile}\",start,$-start\n");
-            return sb.ToString();
-        }
-
-        /// <summary>
-        /// Locomotive BASIC loader of the <c>.scr</c> file: mode, inks, border, then <c>LOAD</c> at &amp;C000.
-        /// </summary>
-        public static string ToBasicLoader(this CpcScreen screen, string scrFile)
-        {
-            var sb = new StringBuilder();
-            sb.Append($"10 MODE {screen.Mode}:BORDER {screen.Border}\n");
-            sb.Append("20 ").Append(string.Join(":", screen.Inks.Select((ink, pen) => $"INK {pen},{ink}"))).Append('\n');
-            sb.Append($"30 LOAD\"{Path.GetFileName(scrFile).ToUpperInvariant()}\",&C000\n");
-            sb.Append("40 CALL &BB18\n");
             return sb.ToString();
         }
 

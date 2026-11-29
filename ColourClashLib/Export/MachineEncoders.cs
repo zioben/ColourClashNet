@@ -501,6 +501,56 @@ namespace ColourClashNet.Export
         }
 
         #endregion
+
+        #region Atari ST
+
+        /// <summary>
+        /// Atari ST screen: 320x200 (low, 16 colors), 640x200 (medium, 4 colors) or 640x400 (high, 2 colors).
+        /// </summary>
+        /// <param name="resolution">Resolution, or null to choose it from the image size</param>
+        /// <exception cref="ArgumentException">The image size is not an ST resolution.</exception>
+        public static AtariStScreen ToAtariStScreen(this ImageData image, AtariStResolution? resolution = null)
+        {
+            ImageData.AssertValid(image);
+            var rez = resolution ?? (image.Width, image.Height) switch
+            {
+                (320, 200) => AtariStResolution.Low,
+                (640, 200) => AtariStResolution.Medium,
+                (640, 400) => AtariStResolution.High,
+                _ => throw new ArgumentException($"an Atari ST screen is 320x200, 640x200 or 640x400, the image is {image.Width}x{image.Height}"),
+            };
+            var model = new AtariStScreen(rez);
+            if (image.Width != model.Width || image.Height != model.Height)
+                throw new ArgumentException($"Atari ST {rez} resolution is {model.Width}x{model.Height}, the image is {image.Width}x{image.Height}");
+            var matrix = image.GetMatrix();
+            var frequency = new Dictionary<int, int>();
+            for (int y = 0; y < model.Height; y++)
+                for (int x = 0; x < model.Width; x++)
+                {
+                    int rgb = PixelColor(matrix, x, y);
+                    frequency[rgb] = frequency.GetValueOrDefault(rgb) + 1;
+                }
+            var colors = frequency.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).Select(kv => kv.Key).ToList();
+            if (colors.Count > model.Colors)
+                model.AddWarning($"{colors.Count} colors: the {rez} resolution has {model.Colors}, the others are replaced by the nearest");
+            var palette = colors.Take(model.Colors).ToList();
+            for (int i = 0; i < palette.Count; i++)
+                model.Palette[i] = palette[i];
+            var indexOf = new Dictionary<int, int>();
+            for (int i = 0; i < palette.Count; i++)
+                indexOf[palette[i]] = i;
+            for (int y = 0; y < model.Height; y++)
+                for (int x = 0; x < model.Width; x++)
+                {
+                    int rgb = PixelColor(matrix, x, y);
+                    if (!indexOf.TryGetValue(rgb, out int index))
+                        indexOf[rgb] = index = Nearest(palette, rgb);
+                    model.SetPixel(x, y, index);
+                }
+            return model;
+        }
+
+        #endregion
     }
 
     /// <summary>
@@ -567,6 +617,8 @@ namespace ColourClashNet.Export
             }
             if (modelType == typeof(ZxScreen))
                 return options is ZxOptions zx ? image.ToZxScreen(zx.OutputLow, zx.OutputHigh) : image.ToZxScreen();
+            if (modelType == typeof(AtariStScreen))
+                return image.ToAtariStScreen();
             if (modelType == typeof(CpcScreen))
             {
                 int mode = exportOptions.CpcMode >= 0

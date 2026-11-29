@@ -1,0 +1,20 @@
+// Atari ST low resolution: 16 colors on the RGB333 ST palette, Degas, Degas Elite, NEOchrome, raw and Devpac data
+// (exports), and the Devpac viewer.
+{
+  "Version": 1,
+  "Name": "Atari ST exports",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 140, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Options": { "$type": "Quantization", "Mode": "RGB333" } },
+    { "$type": "Transform", "Options": { "$type": "Clustering", "MaxColors": 16 } },
+    { "$type": "Save", "File": "output/atari/photo.png" },
+    { "$type": "Export", "Format": "AtariSt.Degas", "File": "output/atari/photo.pi1" },
+    { "$type": "Export", "Format": "AtariSt.DegasElite", "File": "output/atari/photo.pc1" },
+    { "$type": "Export", "Format": "AtariSt.Neo", "File": "output/atari/photo.neo" },
+    { "$type": "Export", "Format": "AtariSt.Raw", "File": "output/atari/photo.raw" },
+    { "$type": "Export", "Format": "AtariSt.Devpac", "File": "output/atari/photo.s" },
+    { "$type": "Viewer", "Format": "AtariSt.Devpac", "File": "output/atari/photo-viewer.s" }
+  ]
+}

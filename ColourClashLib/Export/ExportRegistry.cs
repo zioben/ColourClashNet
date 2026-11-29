@@ -28,7 +28,9 @@ namespace ColourClashNet.Export
     /// <summary>
     /// The export formats, matched to the machine data models; writes the files of an export.
     /// <para/>
-    /// The extension methods (<see cref="CodeExport"/>, <see cref="AmigaExport"/>, <see cref="C64Export"/>, <see cref="Z80Export"/>)
+    /// Exports write data only; the programs that show the data are in <see cref="Viewers.ViewerRegistry"/>.
+    /// <para/>
+    /// The extension methods (<see cref="CodeExport"/>, <see cref="AmigaExport"/>, <see cref="AtariExport"/>, <see cref="C64Export"/>, <see cref="Z80Export"/>)
     /// are the typed API; the registry adds the runtime match used by pipelines, the command line and the UI:
     /// <see cref="ForData"/> lists the formats available for the result of a transformation.
     /// </summary>
@@ -92,19 +94,18 @@ namespace ColourClashNet.Export
                     var metadata = image.Describe(o, "AsmOne source", o.Interleaved, AmigaExport.AlignmentBits(o.Fetch));
                     return new[] { new ExportFile("", Text(image.ToAsmOne(o, Id(o, f), metadata))) };
                 }),
-            new("Amiga.AsmOneViewer", "AsmOne source and viewer", ".s", typeof(AmigaPlanarImage), "Data source plus a separate viewer source (OCS/ECS)",
-                (m, o, f) =>
-                {
-                    var image = (AmigaPlanarImage)m;
-                    var dataOptions = o with { Fetch = AgaFetchMode.X1 };
-                    var metadata = image.Describe(dataOptions, "AsmOne source", dataOptions.Interleaved, 16);
-                    var name = Id(o, f);
-                    return new[]
-                    {
-                        new ExportFile("", Text(image.ToAsmOne(dataOptions, name, metadata))),
-                        new ExportFile("-viewer.s", Text(image.ToAsmOneViewer(name, FileNameOf(f)))),
-                    };
-                }),
+
+            // Atari ST
+            new("AtariSt.Degas", "Degas", ".pi1", typeof(AtariStScreen), "Degas picture (.pi1 low, .pi2 medium, .pi3 high), 32034 bytes",
+                (m, o, f) => new[] { new ExportFile("", ((AtariStScreen)m).ToDegas(o.AtariSte)) }),
+            new("AtariSt.DegasElite", "Degas Elite compressed", ".pc1", typeof(AtariStScreen), "Degas Elite picture compressed line by line (.pc1 / .pc2 / .pc3)",
+                (m, o, f) => new[] { new ExportFile("", ((AtariStScreen)m).ToDegasElite(o.AtariSte)) }),
+            new("AtariSt.Neo", "NEOchrome", ".neo", typeof(AtariStScreen), "NEOchrome picture, 32128 bytes",
+                (m, o, f) => new[] { new ExportFile("", ((AtariStScreen)m).ToNeo(o.AtariSte, f)) }),
+            new("AtariSt.Raw", "Atari ST raw screen", ".raw", typeof(AtariStScreen), "32000 bytes of screen, palette (.pal, 16 words) and description",
+                (m, o, f) => new[] { new ExportFile("", (byte[])((AtariStScreen)m).Data.Clone()), new ExportFile(".pal", ((AtariStScreen)m).ToPaletteFile(o.AtariSte)) }),
+            new("AtariSt.Devpac", "Atari ST Devpac source", ".s", typeof(AtariStScreen), "Palette and screen as dc.w / dc.l data",
+                (m, o, f) => new[] { new ExportFile("", Text(((AtariStScreen)m).ToDevpac(o, Id(o, f), ((AtariStScreen)m).Describe(o, "Devpac source")))) }),
 
             // C64
             new("C64.Koala", "Koala Painter", ".kla", typeof(C64Bitmap), "Multicolor bitmap, 10003 bytes",
@@ -118,96 +119,34 @@ namespace ColourClashNet.Export
                         files.Add(new(".color", bitmap.Color));
                     return files;
                 }),
-            new("C64.BasicLoader", "C64 binary and BASIC loader", ".prg", typeof(C64Bitmap), "Binary loaded at $5C00 plus a BASIC program that shows it (-loader.prg, -loader.bas)",
-                (m, o, f) =>
-                {
-                    var bitmap = (C64Bitmap)m;
-                    var listing = bitmap.ToBasicLoader(Path.GetFileNameWithoutExtension(f), o.Border);
-                    return new[]
-                    {
-                        new ExportFile("", bitmap.ToLoaderBinary()),
-                        new ExportFile("-loader.prg", C64Basic.Tokenize(listing)),
-                        new ExportFile("-loader.bas", Text(listing)),
-                    };
-                }),
+            new("C64.Prg", "C64 binary", ".prg", typeof(C64Bitmap), "Binary loaded at $5C00 (screen, bitmap at $6000, color RAM, background), for the BASIC viewer",
+                (m, o, f) => new[] { new ExportFile("", ((C64Bitmap)m).ToLoaderBinary()) }),
             new("C64.Acme", "C64 ACME source", ".asm", typeof(C64Bitmap), "Bitmap, screen and color RAM as !byte data",
                 (m, o, f) => new[] { new ExportFile("", Text(((C64Bitmap)m).ToAcme(o, Id(o, f), ((C64Bitmap)m).Describe(o, "ACME source")))) }),
-            new("C64.AcmeViewer", "C64 ACME source and viewer", ".asm", typeof(C64Bitmap), "Data source plus a separate viewer source (BASIC stub, SYS 2061)",
-                (m, o, f) =>
-                {
-                    var bitmap = (C64Bitmap)m;
-                    var name = Id(o, f);
-                    var viewerPrg = Path.GetFileNameWithoutExtension(f) + "-viewer.prg";
-                    return new[]
-                    {
-                        new ExportFile("", Text(bitmap.ToAcme(o, name, bitmap.Describe(o, "ACME source")))),
-                        new ExportFile("-viewer.asm", Text(bitmap.ToAcmeViewer(name, FileNameOf(f), viewerPrg, o.Border))),
-                    };
-                }),
-            new("C64Text.Acme", "C64 text screen, ACME source and viewer", ".asm", typeof(TextScreen), "Screen codes and colors plus a separate viewer source",
-                (m, o, f) =>
-                {
-                    var screen = (TextScreen)m;
-                    var name = Id(o, f);
-                    var viewerPrg = Path.GetFileNameWithoutExtension(f) + "-viewer.prg";
-                    return new[]
-                    {
-                        new ExportFile("", Text(screen.ToAcme(o, name, screen.DescribeText(o, "ACME source")))),
-                        new ExportFile("-viewer.asm", Text(screen.ToAcmeViewer(name, FileNameOf(f), viewerPrg, o.Border))),
-                    };
-                }),
-            new("C64Text.Basic", "C64 text screen, BASIC", ".prg", typeof(TextScreen), "BASIC program with the screen in DATA lines (.prg and .bas)",
-                (m, o, f) =>
-                {
-                    var listing = ((TextScreen)m).ToBasicData(o.Border);
-                    return new[] { new ExportFile("", C64Basic.Tokenize(listing)), new ExportFile(".bas", Text(listing)) };
-                }),
+            new("C64Text.Prg", "C64 text screen binary", ".prg", typeof(TextScreen), "Binary loaded at $C000: screen codes, colors, background, for the BASIC viewer",
+                (m, o, f) => new[] { new ExportFile("", ((TextScreen)m).ToTextBinary()) }),
+            new("C64Text.Acme", "C64 text screen, ACME source", ".asm", typeof(TextScreen), "Screen codes, colors and background as !byte data",
+                (m, o, f) => new[] { new ExportFile("", Text(((TextScreen)m).ToAcme(o, Id(o, f), ((TextScreen)m).DescribeText(o, "ACME source")))) }),
 
             // ZX Spectrum
             new("Zx.Scr", "ZX Spectrum screen", ".scr", typeof(ZxScreen), "6912 bytes: bitmap and attributes",
                 (m, o, f) => new[] { new ExportFile("", ((ZxScreen)m).ToScr()) }),
-            new("Zx.Sjasm", "ZX sjasmplus source and viewer", ".asm", typeof(ZxScreen), "Data source plus a separate viewer source that writes a .sna",
-                (m, o, f) =>
-                {
-                    var screen = (ZxScreen)m;
-                    var name = Id(o, f);
-                    var snapshot = Path.GetFileNameWithoutExtension(f) + ".sna";
-                    return new[]
-                    {
-                        new ExportFile("", Text(screen.ToSjasm(o, name, screen.Describe(o, "sjasmplus source")))),
-                        new ExportFile("-viewer.asm", Text(screen.ToSjasmViewer(name, FileNameOf(f), snapshot, o.Border))),
-                    };
-                }),
+            new("Zx.Tap", "ZX Spectrum tape", ".tap", typeof(ZxScreen), "The screen as a CODE block on a tape, for LOAD \"name\" SCREEN$",
+                (m, o, f) => new[] { new ExportFile("", ((ZxScreen)m).ToTap(Z80Export.TapeName(f))) }),
+            new("Zx.Sjasm", "ZX sjasmplus source", ".asm", typeof(ZxScreen), "Bitmap and attributes as db data",
+                (m, o, f) => new[] { new ExportFile("", Text(((ZxScreen)m).ToSjasm(o, Id(o, f), ((ZxScreen)m).Describe(o, "sjasmplus source")))) }),
 
             // Amstrad CPC
-            new("Cpc.Scr", "CPC screen with AMSDOS header", ".scr", typeof(CpcScreen), "16 KB screen for &C000 with the AMSDOS header, plus a BASIC loader (-loader.bas)",
-                (m, o, f) =>
-                {
-                    var screen = (CpcScreen)m;
-                    return new[]
-                    {
-                        new ExportFile("", screen.ToAmsdosScr(FileNameOf(f))),
-                        new ExportFile("-loader.bas", Text(screen.ToBasicLoader(FileNameOf(f)))),
-                    };
-                }),
+            new("Cpc.Scr", "CPC screen with AMSDOS header", ".scr", typeof(CpcScreen), "16 KB screen for &C000 with the AMSDOS header",
+                (m, o, f) => new[] { new ExportFile("", ((CpcScreen)m).ToAmsdosScr(FileNameOf(f))) }),
             new("Cpc.Raw", "CPC raw screen", ".bin", typeof(CpcScreen), "16 KB screen memory without header",
                 (m, o, f) => new[] { new ExportFile("", ((CpcScreen)m).ToRaw()) }),
-            new("Cpc.Sjasm", "CPC sjasmplus source and viewer", ".asm", typeof(CpcScreen), "Data source plus a separate viewer source (firmware calls)",
-                (m, o, f) =>
-                {
-                    var screen = (CpcScreen)m;
-                    var name = Id(o, f);
-                    var binary = Path.GetFileNameWithoutExtension(f) + ".bin";
-                    return new[]
-                    {
-                        new ExportFile("", Text(screen.ToSjasm(o, name, screen.Describe(o, "sjasmplus source")))),
-                        new ExportFile("-viewer.asm", Text(screen.ToSjasmViewer(name, FileNameOf(f), binary))),
-                    };
-                }),
+            new("Cpc.Sjasm", "CPC sjasmplus source", ".asm", typeof(CpcScreen), "Mode, border, inks and screen as db data",
+                (m, o, f) => new[] { new ExportFile("", Text(((CpcScreen)m).ToSjasm(o, Id(o, f), ((CpcScreen)m).Describe(o, "sjasmplus source")))) }),
         };
 
         // Raw formats: their files get a .txt description
-        static readonly HashSet<string> rawFormats = new() { "Amiga.Bpl", "Amiga.Ibpl", "Amiga.Palette", "C64.Raw", "C64.BasicLoader", "Zx.Scr", "Cpc.Scr", "Cpc.Raw" };
+        static readonly HashSet<string> rawFormats = new() { "Amiga.Bpl", "Amiga.Ibpl", "Amiga.Palette", "AtariSt.Raw", "C64.Raw", "C64.Prg", "C64Text.Prg", "Zx.Scr", "Zx.Tap", "Cpc.Scr", "Cpc.Raw" };
 
         static IReadOnlyList<ExportFile> AmigaRaw(AmigaPlanarImage image, ExportOptions options, bool interleaved)
             => new[]
@@ -284,6 +223,8 @@ namespace ColourClashNet.Export
                     C64Bitmap bitmap => bitmap.Describe(options, format.Name),
                     ZxScreen zx => zx.Describe(options, format.Name),
                     CpcScreen cpc => cpc.Describe(options, format.Name),
+                    AtariStScreen atari => atari.Describe(options, format.Name),
+                    TextScreen text => text.DescribeText(options, format.Name),
                     _ => new ExportMetadata().Add("format", format.Name),
                 };
                 metadata.Add("files", string.Join(", ", written.Select(Path.GetFileName)));
