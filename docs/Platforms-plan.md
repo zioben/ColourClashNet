@@ -1,6 +1,11 @@
 # New platforms – analysis and work plan
 
-Status: **proposal**, nothing implemented yet.
+Status: **approved**, work in progress.
+
+Decisions: consoles get graphics data only (tiles, maps, palettes), no ROM viewers; Apple II: hires, double hires and lores.
+
+**Phase 3 (`TilePalettes`) is set aside**: a first version was written (branch `claude/tile-palettes`, kept on GitHub)
+but it did not meet the expectations and is not in master. It will be reconsidered later; the other phases go on.
 
 Platforms requested: Acorn BBC Micro, Acorn Archimedes, Texas Instruments TI-99/4A, Commodore VIC-20,
 Commodore 16 / Plus/4, NEC PC-88 / PC-98, Fujitsu FM Towns, Sharp X68000, Sega Master System, Game Gear, Mega Drive,
@@ -121,9 +126,3 @@ New hardware palettes to add: TMS9918, VIC-20, TED (121), NES, Mega Drive levels
 5. **Apple II** (F).
 6. **Exports and viewers** of the new platforms (RISC OS Sprite, MacPaint, PC-98 planes, Lynx sprites, console tiles,
    Apple II hires, TI pattern tables, BBC screen), in the export / viewer layers.
-
-## Open questions
-
-1. Which platforms first? Proposal: phase 3 (`TilePalettes`) gives the most systems for one piece of work.
-2. Consoles: graphics data and maps only, or also small ROM test programs as viewers (much more work per console)?
-3. Apple II: hires only, or also double hires?
