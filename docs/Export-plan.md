@@ -1,6 +1,20 @@
 # Export – work plan
 
-Status: **proposal**, nothing implemented yet.
+Status: **approved**, decisions in section 0; nothing implemented yet.
+
+## 0. Decisions
+
+| Topic | Decision |
+|-|-|
+| Amiga raw extensions | `.bpl` sequential planes, `.ibpl` interleaved planes |
+| Assembler dialects | AsmOne (68000), ACME (6502), sjasmplus (Z80); the others later |
+| BASIC | small data (characters, text screens) in `DATA` lines; large data (bitmaps): a short BASIC loader for the binary file |
+| Amiga palette | selectable 24 bit (AGA) or 12 bit (OCS/ECS); converting 24 to 12 bit drops the low bits |
+| Viewers | separate source files that include the data file (`INCBIN` / `!binary` / `incbin`), not mixed with the data |
+| Metadata | every raw file gets a `.txt` description next to it (section 3.0) |
+| Sprites | **paused**: Amiga and C64 sprites are left out until resumed |
+| Machine data | kept by the transformations as machine data models (section 2.2), not as raw bytes |
+
 
 Goal: write the result of a transformation in the formats that programmers and the real machines use:
 source code, text, platform files and assembly sources.
@@ -27,8 +41,8 @@ source code, text, platform files and assembly sources.
 
   | Content | Proposed | Requested |
   |-|-|-|
-  | Amiga bitplanes, sequential | `.bpl` (already used) | `.bmp` |
-  | Amiga bitplanes, interleaved | `.ibpl` | `.bmpi` |
+  | Amiga bitplanes, sequential | `.bpl` (already used) **chosen** | `.bmp` |
+  | Amiga bitplanes, interleaved | `.ibpl` **chosen** | `.bmpi` |
   | Amiga palette | `.pal` (12 bit words for OCS/ECS, 24 bit for AGA) plus the existing `.rgb12` / `.rgb24` | `.pal` |
   | Amiga sprites | `.sprt` | `.sprt` |
   | C64 bitmap, screen, color | `.bitmap`, `.screen`, `.color`, or one `.bin` with a fixed layout | `.bmp` |
@@ -40,6 +54,8 @@ source code, text, platform files and assembly sources.
   A 10 KB bitmap does not fit, and `READ`/`POKE` loads about 300 bytes a second.
   BASIC is practical for sprites, a character set, a text screen (2 KB) and small blocks. For a bitmap the BASIC
   program would load a binary file (`LOAD "PIC",8,1`) instead of carrying the data.
+- **Viewers** are separate sources: `viewer.s` / `viewer.asm` include the exported data file, so the data can be used
+  in any other program unchanged.
 - **Assembler dialects** differ in their directives (`dc.b` / `.byte` / `!byte` / `defb` / `db`):
 
   | CPU | Proposed dialects |
@@ -86,6 +102,23 @@ The models are immutable classes with a `Validate()` method, like the option rec
 
 - An interface `IMachineDataSource { IReadOnlyList<object> MachineData { get; } }` generalizes `ITextScreenSource`.
   Every platform transformation fills it with the data it computed: exact, including HAM codes and background choices.
+- **Machine data kept by the transformations**: yes, as models, not as raw bytes. A model holds what the transformation
+  decided (palette, pixel indexes or codes, per cell colors) and costs about one byte per pixel; the bytes of every
+  format are computed on export, so one model serves ILBM, raw, AsmOne and code without keeping several copies.
+  Reconstructing everything from the output image is not reliable: a HAM pixel can often be produced by more than one
+  code, and the C64 background or the order of the cell colors are choices that the image does not show.
+  The transformations need these changes:
+
+  | Transformation | Kept | Change |
+  |-|-|-|
+  | Amiga HAM6 / HAM8 | base palette (16 / 64 colors) and the code of every pixel (base index, or modify R/G/B + value) | `ToHam` records the chosen code next to the displayed color |
+  | Amiga EHB | 32 base colors and the index (0-63) of every pixel | index map from the EHB clustering |
+  | Scanline (copper) | palette of every line group and the indexes | the chunk palettes are already computed: keep them |
+  | C64 hires / multicolor | background, the colors of every cell (screen and color RAM order) and the pixel bit patterns | the tile manager keeps the palette of every tile; the multicolor background is already chosen |
+  | ZX Spectrum | ink, paper and bright of every cell, the pixel bits | the merged best cell keeps its two colors and palette |
+  | Amstrad CPC | inks (hardware colors) and the pen of every pixel | the reduced palette and the indexes |
+  | Generic reductions | palette and indexes | built from the output image (exact: the output has at most N colors) |
+
 - **Encoders** build a model from any image: `image.ToC64Bitmap(C64BitmapMode.Multicolor)`, `image.ToAmigaPlanar(depth)`,
   `image.ToZxScreen()`. They are used for loaded images or results of generic transformations.
   An encoder checks the platform limits (for example at most 4 colors per C64 multicolor cell) and returns the errors
@@ -128,6 +161,32 @@ The options are immutable records (JSON serializable like the transformation opt
 
 ## 3. Format details
 
+### 3.0 Metadata file of the raw exports
+
+Every raw file (`.bpl`, `.ibpl`, `.pal`, C64 `.bitmap` / `.screen` / `.color` / `.bin`, ZX and CPC `.scr`) gets a text file
+with the same name plus `.txt` (`logo.bpl.txt`), readable by people and by programs (`key = value`, one per line):
+
+```
+# ColourClashNet export
+source        = photo.png
+transformation= ColorReductionHam (HAM6, lookahead 2)
+platform      = Amiga OCS
+format        = bitplanes, sequential (.bpl)
+width         = 320
+height        = 256
+depth         = 6
+bytesPerRow   = 40
+planeSize     = 10240
+fileSize      = 61440
+palette       = 16 colors, 12 bit, file logo.pal
+palette.0     = $000
+palette.1     = $FFF
+...
+created       = 2026-11-29 10:15
+```
+
+The code and assembly exports carry the same information as comments at the top of the source.
+
 ### Generic code and text
 
 - Data: palette indexes (8 bit), or packed pixels (1/2/4 bits per pixel), or colors (RGB888, RGB565, ARGB8888).
@@ -147,7 +206,8 @@ The options are immutable records (JSON serializable like the transformation opt
   `CNOP 0,8` before the planes for fetch mode 1x / 2x / 4x, plane width rounded to 16 / 32 / 64 pixels (modulos written
   as `EQU`), palette as `dc.w $0RGB` for OCS/ECS, high and low nibbles for AGA (`LOCT`), optional copper list
   (`BPLxPT`, `BPLCON0/1/2`, `COLORxx`, line palettes of the scanline transformation), sprites with their control words.
-- **Raw**: sequential or interleaved planes, palette files, sprite data (control words, two words per line, end words).
+- **Raw**: sequential (`.bpl`) or interleaved (`.ibpl`) planes, palette `.pal` in 24 bit (AGA, 3 bytes per color) or
+  12 bit (OCS/ECS, one big endian word `$0RGB` per color, low bits dropped), chosen in the options.
   The existing `ImageToolsCbmAmiga.BitplaneWriteFile*` moves into this layer.
 
 ### C64
@@ -158,11 +218,13 @@ The options are immutable records (JSON serializable like the transformation opt
   Hires: **Art Studio** (`.art`, at `$2000`; the exact layout is checked against a reference file before shipping it).
 - **Sprites**: 63 bytes plus 1 padding byte; hires 24x21, multicolor 12x21 (01 shared color 1, 10 sprite color, 11 shared color 2).
   The source is the blob extraction (sprites cut from a sheet), so the blob tool feeds the sprite export.
-- **6502 source**: data with labels and the viewer (bitmap at `$2000`, screen at `$0400`, copy of the color RAM,
-  `$D011` / `$D016` / `$D018` set for the mode, `$D020` / `$D021` colors, endless loop),
-  `*= $0801` BASIC stub `SYS 2061` so the assembled `.prg` starts with `RUN`.
-- **BASIC**: text listing (petcat compatible) and tokenized `.prg`; `DATA` with 16 values per line, a `FOR` loop with
-  `READ`/`POKE`, `POKE 53269` etc. to show the sprites; refused above a size limit (bitmaps: load a binary file instead).
+- **6502 source** (ACME): the data with labels. The separate viewer (bitmap at `$2000`, screen at `$0400`, copy of the
+  color RAM, `$D011` / `$D016` / `$D018` set for the mode, `$D020` / `$D021` colors, endless loop) includes the data
+  file and starts with a `*= $0801` BASIC stub `SYS 2061`, so the assembled `.prg` starts with `RUN`.
+- **BASIC**: text listing (petcat compatible) and tokenized `.prg`.
+  Small data (character sets, text screens, up to a few KB): `DATA` with 16 values per line and a `FOR` loop with `READ`/`POKE`.
+  Large data (bitmaps): a short loader, `LOAD "PIC",8,1` of the binary file (with load address), then the `POKE`s of the
+  video registers to show it.
 
 ### ZX Spectrum and Amstrad CPC (Z80)
 
@@ -179,7 +241,7 @@ The options are immutable records (JSON serializable like the transformation opt
 |-|-|-|
 | Any | `IndexedImage` (≤ 256 colors) | code (C, C++, C#, Python), text, indexed BMP, Amiga planes / ILBM / AsmOne (as a generic planar image) |
 | Amiga (OCS, EHB, HAM6, HAM8), scanline | `AmigaPlanarImage` | ILBM, AsmOne, raw planes, palettes, copper list |
-| Blob extraction | `AmigaSprite`, `C64Sprite` | Amiga sprites (raw, AsmOne), C64 sprites (raw, 6502, BASIC) |
+| Blob extraction | `AmigaSprite`, `C64Sprite` | paused: Amiga sprites (raw, AsmOne), C64 sprites (raw, 6502, BASIC) |
 | C64 hires / multicolor | `C64Bitmap` | Koala (multicolor), Art Studio (hires), raw, 6502 with viewer |
 | C64 text, AsciiArt | `TextScreen` | text, ANSI, C64 screen (exist), 6502, BASIC |
 | ZX Spectrum | `ZxScreen` | `.scr`, Z80 with viewer, code |
@@ -199,21 +261,17 @@ The options are immutable records (JSON serializable like the transformation opt
 
 ## 6. Phases
 
-1. **Base**: models `IndexedImage`, `IMachineDataSource`, export registry, pipeline step `Export`, UI menu **Export...**,
-   generic code (C, C++, C#, Python) and text formats. The existing indexed BMP and bitplane writers move into this layer.
-2. **Amiga**: `AmigaPlanarImage` from the Amiga and scanline transformations and from any image, raw planes and palettes,
-   ILBM (with ByteRun1, HAM, EHB), AsmOne with `CNOP` and fetch modes, copper list, hardware sprites from blobs.
-3. **C64**: `C64Bitmap` from the C64 transformation (hires, multicolor), Koala, Art Studio, raw files, sprites from blobs,
-   6502 source with viewer and BASIC stub (ACME first, then KickAssembler / 64tass / ca65), BASIC for small data.
-4. **ZX Spectrum and Amstrad CPC**: models from their transformations, `.scr` files, Z80 source with viewer (sjasmplus first).
-5. **Extras**: direct `.prg` (C64), `.tap` / `.sna` (ZX), `.dsk` (CPC), assembler checks in the CI, C64 FLI, Amiga AGA sprites.
+1. **Base**: models `IndexedImage`, `IMachineDataSource`, export registry, metadata `.txt` writer, pipeline step `Export`,
+   UI menu **Export...**, generic code (C, C++, C#, Python) and text formats. The existing indexed BMP and bitplane
+   writers move into this layer.
+2. **Amiga**: machine data kept by the Amiga and scanline transformations (HAM codes, EHB indexes, line palettes);
+   `AmigaPlanarImage` from them and from any image; `.bpl` / `.ibpl` and `.pal` (24 or 12 bit); ILBM (ByteRun1, HAM, EHB);
+   AsmOne data with `CNOP` and fetch modes; separate AsmOne viewer with copper list.
+3. **C64**: machine data kept by the C64 transformation; `C64Bitmap` (hires, multicolor); Koala, Art Studio, raw files;
+   ACME data source and separate viewer with BASIC stub; BASIC: `DATA` for small data, loader for bitmaps.
+4. **ZX Spectrum and Amstrad CPC**: machine data kept by their transformations, `.scr` files, sjasmplus data source and
+   separate viewers.
+5. **Extras**: sprites (paused), other assembler dialects, direct `.prg` (C64), `.tap` / `.sna` (ZX), `.dsk` (CPC),
+   assembler checks in the CI, C64 FLI.
 
 Each phase ends with tests, example pipelines (folder `PipelineExamples/Export`) and README updates.
-
-## Open questions
-
-1. Extensions: keep `.bmp` / `.bmpi` as requested, or use `.bpl` / `.ibpl` and the C64 names proposed above?
-2. Assembler dialects to support first: AsmOne for Amiga (yes), and for 6502 and Z80?
-3. BASIC: accept the size limit (sprites, characters, text screens), with bitmaps loaded from a binary file?
-4. Amiga palette `.pal`: 12 bit words (OCS/ECS), 24 bit (AGA), or chosen from the mode?
-5. Should the viewer programs be included in the assembly sources by default?
