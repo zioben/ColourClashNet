@@ -95,6 +95,16 @@ namespace ColourClashNet.Export
                     return new[] { new ExportFile("", Text(image.ToAsmOne(o, Id(o, f), metadata))) };
                 }),
 
+            // Tile based consoles (TilePalettes transformation)
+            new("Console.Binary", "Console tiles, map and palettes", ".chr", typeof(TileMap), "Tiles (.chr), map (.map) and palettes (.pal) in the layout of the console, and description",
+                (m, o, f) =>
+                {
+                    var map = (TileMap)m;
+                    return new[] { new ExportFile("", map.ToTileData()), new ExportFile(".map", map.ToMapData()), new ExportFile(".pal", map.ToPaletteData()) };
+                }),
+            new("Console.C", "Console tiles, map and palettes (C)", ".h", typeof(TileMap), "C header with the tiles, the map and the palettes in the layout of the console",
+                (m, o, f) => new[] { new ExportFile("", Text(((TileMap)m).ToCHeader(o, Id(o, f)))) }),
+
             // Atari ST
             new("AtariSt.Degas", "Degas", ".pi1", typeof(AtariStScreen), "Degas picture (.pi1 low, .pi2 medium, .pi3 high), 32034 bytes",
                 (m, o, f) => new[] { new ExportFile("", ((AtariStScreen)m).ToDegas(o.AtariSte)) }),
@@ -146,7 +156,7 @@ namespace ColourClashNet.Export
         };
 
         // Raw formats: their files get a .txt description
-        static readonly HashSet<string> rawFormats = new() { "Amiga.Bpl", "Amiga.Ibpl", "Amiga.Palette", "AtariSt.Raw", "C64.Raw", "C64.Prg", "C64Text.Prg", "Zx.Scr", "Zx.Tap", "Cpc.Scr", "Cpc.Raw" };
+        static readonly HashSet<string> rawFormats = new() { "Amiga.Bpl", "Amiga.Ibpl", "Amiga.Palette", "AtariSt.Raw", "C64.Raw", "C64.Prg", "C64Text.Prg", "Zx.Scr", "Zx.Tap", "Cpc.Scr", "Cpc.Raw", "Console.Binary" };
 
         static IReadOnlyList<ExportFile> AmigaRaw(AmigaPlanarImage image, ExportOptions options, bool interleaved)
             => new[]
@@ -224,6 +234,7 @@ namespace ColourClashNet.Export
                     ZxScreen zx => zx.Describe(options, format.Name),
                     CpcScreen cpc => cpc.Describe(options, format.Name),
                     AtariStScreen atari => atari.Describe(options, format.Name),
+                    TileMap tiles => tiles.Describe(options, format.Name),
                     TextScreen text => text.DescribeText(options, format.Name),
                     _ => new ExportMetadata().Add("format", format.Name),
                 };

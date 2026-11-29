@@ -1,0 +1,15 @@
+// Sega Game Gear: 2 palettes of 16 colors (RGB444), 160x144, 448 tiles.
+// Exports the tiles, the map and the palettes in the layout of the console (binary files and C header).
+{
+  "Version": 1,
+  "Name": "GameGear",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 160, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 50, "Width": 160, "Height": 144 },
+    { "$type": "Transform", "Options": { "$type": "TilePalettes", "System": "GameGear" } },
+    { "$type": "Save", "File": "output/game-gear.png" },
+    { "$type": "Export", "Format": "Console.Binary", "File": "output/game-gear.chr" },
+    { "$type": "Export", "Format": "Console.C", "File": "output/game-gear.h" }
+  ]
+}

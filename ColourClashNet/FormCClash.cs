@@ -346,6 +346,8 @@ namespace ColourClashNet
                 ["C64Text"] = "Commodore 64 text",
                 ["Zx"] = "ZX Spectrum",
                 ["Cpc"] = "Amstrad CPC",
+                ["Console"] = "Consoles (tiles)",
+                ["AtariSt"] = "Atari ST",
             };
             var items = new List<(ToolStripMenuItem Item, ExportFormat Format)>();
             foreach (var group in ExportRegistry.Formats.GroupBy(f => f.Group))

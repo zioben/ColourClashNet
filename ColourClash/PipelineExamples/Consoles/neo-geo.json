@@ -1,0 +1,15 @@
+// Neo Geo: 16x16 tiles, 256 palettes of 15 colors + backdrop, 320x224.
+// Exports the tiles, the map and the palettes in the layout of the console (binary files and C header).
+{
+  "Version": 1,
+  "Name": "NeoGeo",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 120, "Width": 320, "Height": 224 },
+    { "$type": "Transform", "Options": { "$type": "TilePalettes", "System": "NeoGeo" } },
+    { "$type": "Save", "File": "output/neo-geo.png" },
+    { "$type": "Export", "Format": "Console.Binary", "File": "output/neo-geo.chr" },
+    { "$type": "Export", "Format": "Console.C", "File": "output/neo-geo.h" }
+  ]
+}

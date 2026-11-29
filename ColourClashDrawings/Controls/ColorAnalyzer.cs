@@ -173,6 +173,7 @@ namespace ColourClashNet.Controls
             pbBkgColor.BackColor = System.Drawing.Color.FromArgb(255, ColorDefaults.DefaultBkgColorInt.ToR(), ColorDefaults.DefaultBkgColorInt.ToG(), ColorDefaults.DefaultBkgColorInt.ToB());
             CreateShapeTools();
             CreateTextTools();
+            CreateConsoleTools();
             bitmapRenderSource.ColorAdded += (s, e) => { BuildBkgPalette(); };
             bitmapRenderSource.ColorRemoved += (s, e) => { BuildBkgPalette(); };
             colorManager.OnQuantize += (s, e) => { Invoke(() => RefreshData()); };
@@ -965,6 +966,50 @@ namespace ColourClashNet.Controls
             ResetBkgPalette();
             Preprocess();
         }
+
+        #region Consoles (TilePalettes)
+
+        // Options of the console conversion, edited in the PropertyGrid of the tab
+        readonly TilePalettesOptions consoleOptions = new();
+
+        /// <summary>
+        /// Creates the "Consoles" tab: the TilePalettes options (console preset or custom tiles and palettes) and a Process button.
+        /// The tiles, map and palettes are exported from the Export menu (Console formats).
+        /// </summary>
+        void CreateConsoleTools()
+        {
+            var grid = new PropertyGrid
+            {
+                Dock = DockStyle.Fill,
+                ToolbarVisible = false,
+                HelpVisible = true,
+                PropertySort = PropertySort.Categorized,
+                SelectedObject = consoleOptions,
+            };
+            var process = new Button { Text = "Process", Dock = DockStyle.Fill };
+            // Every run works on a copy: the grid edits the record in place through its init setters
+            process.Click += (s, e) => ReduceColorsAsync(ColorTransformType.ColorReductionTilePalettes,
+                consoleOptions with { DistanceMode = ColorDistanceEvaluationMode });
+            var help = new Label
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                Text = "Resize the image to the console screen first (e.g. 320x224 Mega Drive, 256x240 NES, 160x144 Game Boy). Export > Console for tiles, map and palettes.",
+            };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+            layout.Controls.Add(grid, 0, 0);
+            layout.Controls.Add(process, 0, 1);
+            layout.Controls.Add(help, 0, 2);
+            var page = new TabPage("Consoles") { Padding = new Padding(3), UseVisualStyleBackColor = true };
+            page.Controls.Add(layout);
+            int index = tabControlMain.TabPages.IndexOf(tpRevEng);
+            tabControlMain.TabPages.Insert(index < 0 ? tabControlMain.TabPages.Count : index, page);
+        }
+
+        #endregion
 
         #region Text art (ASCII group of the IBM tab, Text tab, text export)
         // Kept in this file: a second partial file of a UserControl is opened by the Visual Studio designer,

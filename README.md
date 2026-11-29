@@ -218,6 +218,7 @@ There are lots of classic color reduction algorithms. The majority simply reduce
 | Commodore Amiga | `ColorTransformCbmAmiga` | HAM6, HAM8 (each pixel choice scored on the next `HamLookahead` pixels to reduce fringes), Extra Half-Brite |
 | Amstrad CPC | `ColorTransformAmstradCPC` | Modes 0, 1, 2 and 3 on the 27 color palette |
 | ZX Spectrum | `ColorTransformZxSpectrum` | 8x8 attribute cells, normal/bright palettes, automatic seed tuning |
+| Consoles (tiles) | `ColorTransformTilePalettes` | Tiles with one of a few global palettes: Mega Drive, Master System, Game Gear, NES, SNES mode 1, Game Boy, Game Boy Color, PC Engine, Neo Geo, or custom |
 | Text art | `ColorTransformAsciiArt` | Every cell becomes the character and the two colors that approximate it best (ASCII, CP437, PETSCII, ATASCII, ZX81, BBC, block mosaics, braille, custom sets) |
 
 Tile based modes (C64, ZX Spectrum, scanline) use `TileManager`, which splits the image into cells and color-reduces each one independently.
@@ -249,6 +250,35 @@ Notes on some modes:
 |![Alt text](./Images/Readme/Alg_ZX.png?raw=true)|![Alt text](./Images/Readme/Alg_ZX2.png?raw=true)||
 |Amstrad CPC Mode0|Amstrad CPC Mode1|Amstrad CPC Mode2|
 |![Alt text](./Images/Readme/Alg_Amst0.png?raw=true)|![Alt text](./Images/Readme/Alg_Amst2.png?raw=true)|![Alt text](./Images/Readme/Alg_Amst3.png?raw=true)|
+
+### Consoles (tiles and palettes)
+`ColorTransformTilePalettes` (options `TilePalettesOptions`, `$type` `TilePalettes`) emulates the tile based consoles:
+the image is cut into tiles, every tile (or attribute area) uses one of P global palettes of K colors.
+
+| `System` | Colors | Palettes | Tiles |
+|-|-|-|-|
+| `MegaDrive` | RGB333 | 4 x 15 + backdrop | 8x8, up to 2048 |
+| `MasterSystem` | RGB222 | 2 x 16 | 8x8, 448 |
+| `GameGear` | RGB444 | 2 x 16 | 8x8, 448 |
+| `Nes` | fixed NES palette | 4 x 3 + universal background, one palette per 16x16 area | 8x8, 256, no flips |
+| `SnesMode1` | RGB555 | 8 x 15 + backdrop | 8x8, 1024 |
+| `GameBoy` | 4 shades | 1 x 4 | 8x8, 256, no flips |
+| `GameBoyColor` | RGB555 | 8 x 4 | 8x8, 512 |
+| `PcEngine` | RGB333 | 16 x 15 + shared color 0 | 8x8, no flips |
+| `NeoGeo` | RGB555 (approximation) | 256 x 15 + backdrop | 16x16 |
+| `Custom` | `ColorDepth` or `UserPalette` (`FixedPalette`) | `Palettes` x `ColorsPerPalette`, `SharedColor` | `TileWidth` x `TileHeight`, `AreaWidth` x `AreaHeight`, `MaxTiles`, `AllowFlip` |
+
+- The palettes are fitted with a k-means whose centroids are palettes: every area goes to the palette that draws it best,
+  every palette is refitted to its areas (`TrainingLoops`); the colors are always hardware colors.
+- The tiles are deduplicated (with flips when the hardware flips them); above `MaxTiles` they are grouped with a
+  k-medoids in the colors of their palettes, and the problem is reported as a warning.
+- Resize the image to the console screen first (320x224, 256x240, 160x144 ...). Dithering is not used.
+- The transformation keeps a `TileMap` (tiles, map with palette and flips, palettes): exports `Console.Binary`
+  (`.chr` tiles, `.map`, `.pal`, `.txt`) and `Console.C` (C header) in the layout of every console
+  (NES planes and attribute table, Game Boy rows and BGP, Master System / Game Gear planes, SNES / PC Engine planes,
+  Mega Drive packed pixels and name table words, Game Boy Color attributes). Neo Geo and Custom use generic layouts.
+  The layouts follow the public documentation and are checked by the tests, not on the real consoles.
+- Application: tab **Consoles**.
 
 ### Text art
 `ColorTransformAsciiArt` (options `AsciiArtOptions`, `$type` `AsciiArt`) splits the image into cells of the glyph size and
@@ -446,6 +476,7 @@ An export writes **data only**; the programs that show the data are the [viewers
 | `C64.Prg` | binary loaded at $5C00 (screen, bitmap at $6000, color RAM, background) for the BASIC viewer |
 | `C64.Acme` | ACME `!byte` source |
 | `C64Text.Prg`, `C64Text.Acme` | PETSCII text screen: binary at $C000 for the BASIC viewer, ACME source |
+| `Console.Binary`, `Console.C` | tiles, map and palettes of the tile based consoles (see [Consoles](#consoles-tiles-and-palettes)) |
 | `Zx.Scr`, `Zx.Tap`, `Zx.Sjasm` | 6912 byte `.scr`; tape with the screen as a CODE block (`LOAD "name" SCREEN$`); sjasmplus source |
 | `Cpc.Scr`, `Cpc.Raw`, `Cpc.Sjasm` | 16 KB screen with AMSDOS header, raw screen, sjasmplus source |
 

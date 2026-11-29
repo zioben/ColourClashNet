@@ -36,6 +36,7 @@ namespace ColourClashNet.Color.Transformation
     [JsonDerivedType(typeof(CpcOptions), "Cpc")]
     [JsonDerivedType(typeof(ZxOptions), "ZxSpectrum")]
     [JsonDerivedType(typeof(AsciiArtOptions), "AsciiArt")]
+    [JsonDerivedType(typeof(TilePalettesOptions), "TilePalettes")]
     public abstract record TransformOptions
     {
         /// <summary>
@@ -135,6 +136,7 @@ namespace ColourClashNet.Color.Transformation
             ColorTransformType.ColorReductionCPC => new CpcOptions(),
             ColorTransformType.ColorReductionZxSpectrum => new ZxOptions(),
             ColorTransformType.ColorReductionAsciiArt => new AsciiArtOptions(),
+            ColorTransformType.ColorReductionTilePalettes => new TilePalettesOptions(),
             _ => throw new ArgumentOutOfRangeException(nameof(type), $"Transform type {type} not supported"),
         };
 
