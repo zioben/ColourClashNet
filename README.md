@@ -327,6 +327,7 @@ A pipeline is a JSON file with an ordered list of steps; each step works on the 
 | `Blob` | `Options` (background colors, tolerance, connectivity, size filters), `Padding`, `ExportFolder`, `ExportPrefix` | extracts the sprites: the image becomes the sprites stacked, optionally each one saved as PNG |
 | `Save` | `File`, `Format` (`Auto`, `Png`, `Bmp`, `Jpg`, `IndexedBmp`), `Quality` | saves the current image |
 | `ExportText` | `File`, `Format` (`Auto`, `Text`, `Ansi`, `C64Screen`) | writes the text screen of the last text transformation (AsciiArt, C64 text modes) |
+| `Export` | `Format` (see `formats`), `File`, `Options` | writes the result in a machine or source code format (see [Export](#export)) |
 
 Every step accepts an optional `Label`. Relative paths are relative to the folder of the pipeline file.
 
@@ -371,8 +372,11 @@ ColourClashNetCli list
 ```bash
 ColourClashNetCli charset Cp437 --output cp437.png
 ```
+```bash
+ColourClashNetCli formats
+```
 `run` and `validate` accept several files and folders (every `*.json` inside, except the `*.charset.json` character set descriptors).
-`charset` without a name lists the built-in character sets.
+`charset` without a name lists the built-in character sets; `formats` lists the export formats.
 With a single pipeline, `--input` replaces the first load step and `--output` the last save step (they are added when missing),
 `--verbose` prints the log. Exit codes: 0 success, 1 pipeline failed or invalid, 2 wrong command line or unreadable file.
 
@@ -418,10 +422,44 @@ for the other shapes the pixels outside the shape take the background replacemen
 so the background removal can drop them.
 
 ### Export
+Images:
 - PNG, BMP and JPG through SkiaSharp (`ImageTools.SaveImage`);
 - 8 bit indexed BMP with optional width alignment (`ImageTools.SaveImageAsIndexedBitmap`);
-- Amiga raw bitplanes, interleaved or sequential (`.bpl`), with palettes in 24 bit (`.rgb24`) and OCS 12 bit (`.rgb12`) format (`ImageTools.BitplaneWriteFile`);
 - text screens as text, ANSI art and C64 screen data (see [Text art](#text-art)).
+
+Machine and source code formats (namespace `ColourClashNet.Export`, pipeline step `Export`, menu **Export** of the application):
+
+| Id | Files |
+|-|-|
+| `Code.C`, `Code.Cpp`, `Code.CSharp`, `Code.Python` | palette (0xRRGGBB) and pixels: indexes (optionally packed to 1/2/4 bits), RGB888 or RGB565; flat or one row per array; Python list, tuple or `bytes` |
+| `Text.Hex`, `Text.Csv`, `Text.Json`, `Text.Ppm`, `Text.Xpm` | hex dump, CSV of indexes, JSON, plain PPM, XPM |
+| `Amiga.Bpl`, `Amiga.Ibpl` | sequential / interleaved bitplanes, `.pal` palette (24 bit or 12 bit) |
+| `Amiga.Palette` | palette only |
+| `Amiga.Ilbm` | IFF ILBM: BMHD, CMAP, CAMG (HAM, EHB, hires, lace), BODY (ByteRun1 optional) |
+| `Amiga.AsmOne` | AsmOne / AsmPro / Devpac data: EQUs, bitplanes in chip RAM aligned with `CNOP` for the fetch mode (1x / 2x / 4x), palette as 12 bit words or AGA high / low nibbles, line palettes |
+| `Amiga.AsmOneViewer` | data source plus a separate viewer source (copper list, OCS/ECS lores: up to 32 colors, EHB, HAM6) |
+| `C64.Koala` | Koala Painter (multicolor, 10003 bytes) |
+| `C64.Raw` | `.bitmap`, `.screen`, `.color` |
+| `C64.BasicLoader` | binary loaded at $5C00 and a BASIC program (`-loader.prg`, `-loader.bas`) that loads and shows it |
+| `C64.Acme`, `C64.AcmeViewer` | ACME `!byte` source; the viewer (separate source) starts with `RUN` |
+| `C64Text.Basic`, `C64Text.Acme` | PETSCII text screen: BASIC with `DATA` lines (tokenized `.prg` and `.bas`), ACME source and viewer |
+| `Zx.Scr`, `Zx.Sjasm` | 6912 byte `.scr`; sjasmplus source and viewer that writes a `.sna` |
+| `Cpc.Scr`, `Cpc.Raw`, `Cpc.Sjasm` | 16 KB screen with AMSDOS header and a BASIC loader, raw screen, sjasmplus source and viewer (firmware calls) |
+
+- **Machine data**: every format works on a model of the machine data (`IndexedImage`, `AmigaPlanarImage`, `C64Bitmap`,
+  `ZxScreen`, `CpcScreen`, `TextScreen`). The transformations keep what the image cannot tell
+  (`IMachineDataSource`: the HAM base palette of the Amiga transformation, the text screens); the rest is encoded from
+  the image (`image.ToC64Bitmap(...)`, `image.ToAmigaPlanar(...)`, `image.ToZxScreen()`, `image.ToCpcScreen(mode)`),
+  with the settings of the transformation. The encoders check the limits of the platform: an image that breaks them is
+  still exported with the nearest allowed colors, and the problems are listed as warnings.
+- **Typed API**: extension methods on the models, e.g. `c64.ToKoala()`, `planar.ToIlbm(true)`, `planar.ToAsmOne(options, "pic")`,
+  `zx.ToScr()`, `indexed.ToSourceCode(CodeLanguage.C, options, "logo")`; `ExportRegistry` adds the runtime match
+  (`ForData` lists the formats available for a result) used by pipelines, the command line and the UI.
+- **Descriptions**: every raw file gets a `.txt` file with the same name (`photo.bpl.txt`): source, transformation,
+  platform, size, depth, bytes per row, layout, palette, warnings. Sources carry the same text as comments.
+- **Assemblers**: AsmOne (68000), ACME (6502), sjasmplus (Z80). The viewers are separate sources that include the data source.
+  The ACME sources are checked with ACME; the AsmOne and sjasmplus sources have not been assembled yet.
+- **BASIC**: small data (text screens) in `DATA` lines; bitmaps through the loader (`LOAD "NAME",8,1`).
 
 ### Logging
 `LogMan` (project `ColourClashSupport`) writes every message to `System.Diagnostics.Trace`, to a rolling NLog file

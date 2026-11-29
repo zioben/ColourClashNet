@@ -19,7 +19,7 @@ namespace ColourClashNet.Color.Transformation
     /// HAM (Hold And Modify) pixels either use a base palette color or copy the previous pixel changing only one channel:
     /// the image is quantized, a base palette is computed, then each line is encoded choosing the best HAM option per pixel.
     /// </summary>
-    public class ColorTransformCbmAmiga : ColorTransformBase<AmigaOptions>
+    public class ColorTransformCbmAmiga : ColorTransformBase<AmigaOptions>, ColourClashNet.Export.IMachineDataSource
     {
         static string sC = nameof(ColorTransformCbmAmiga);
 
@@ -204,12 +204,51 @@ namespace ColourClashNet.Color.Transformation
         }
 
 
+        // HAM base palette of the last run (16 or 64 quantized colors), kept for the export
+        IReadOnlyList<int>? hamBasePalette;
+        IReadOnlyList<object>? machineData;
+
+        /// <summary>
+        /// Machine data of the last run: the planar image (HAM codes from the base palette, EHB indexes),
+        /// built on request from the output image.
+        /// </summary>
+        public IReadOnlyList<object> MachineData
+        {
+            get
+            {
+                if (machineData == null && ImageOutput != null && ImageOutput.Width > 0)
+                {
+                    try
+                    {
+                        machineData = Options.VideoMode switch
+                        {
+                            EnumAmigaVideoMode.Ham6 or EnumAmigaVideoMode.Ham8 when hamBasePalette != null => new object[]
+                            {
+                                Export.MachineEncoders.ToAmigaPlanar(ImageOutput,
+                                    Options.VideoMode == EnumAmigaVideoMode.Ham8 ? Export.AmigaScreenMode.Ham8 : Export.AmigaScreenMode.Ham6, hamBasePalette),
+                            },
+                            EnumAmigaVideoMode.ExtraHalfBright => new object[] { Export.MachineEncoders.ToAmigaPlanar(ImageOutput, Export.AmigaScreenMode.ExtraHalfBright) },
+                            _ => Array.Empty<object>(),
+                        };
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        LogMan.Error(sC, nameof(MachineData), $"{Type} : machine data not available : {ex.Message}");
+                        machineData = Array.Empty<object>();
+                    }
+                }
+                return machineData ?? Array.Empty<object>();
+            }
+        }
+
         /// <summary>
         /// Runs the quantization and the mode specific encoding.
         /// </summary>
         protected override ColorTransformResult ExecuteTransform(CancellationToken token = default)
         {
             string sM = nameof(ExecuteTransform);
+            hamBasePalette = null;
+            machineData = null;
             try
             {
                 var quantization = ForwardEventsFrom(new ColorTransformQuantization
@@ -266,6 +305,16 @@ namespace ColourClashNet.Color.Transformation
                     return ColorTransformResult.CreateErrorResultFrom(sC, sM, ImageSource, $"{Type} : HAM base palette reduction failed", dataPreprocessedResult);
                 }
                 BypassDithering = true;
+
+                // The base colors as the HAM encoder uses them (quantized), padded to the size of the mode
+                var basePalette = dataPreprocessedResult.DataOut!.ColorPalette.ToList()
+                    .Where(c => c >= 0)
+                    .Select(c => ColorTransformQuantization.QuantizeColor(hamQuantization, c))
+                    .Distinct()
+                    .Take(maxColors)
+                    .ToList();
+                hamBasePalette = basePalette;
+                LogDebug(sC, sM, $"{Type} : HAM base palette of {basePalette.Count} colors kept for the export");
 
                 var amigaData = ToHam(ImageSource, dataPreprocessedResult.DataOut, hamQuantization, Options.HamLookahead, token);
                 return ColorTransformResult.CreateValidResult(ImageSource, amigaData);

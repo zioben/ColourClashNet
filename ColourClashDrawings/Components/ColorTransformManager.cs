@@ -76,6 +76,11 @@ namespace ColourClashNet.Components
         /// </summary>
         public TextScreen? LastTextScreen { get; private set; }
 
+        /// <summary>
+        /// Machine data kept by the last transformation (HAM base palette, text screen ...), for the exports.
+        /// </summary>
+        public IReadOnlyList<object> LastMachineData { get; private set; } = Array.Empty<object>();
+
 
         IColorTransform transformSource;
         IColorTransform transformBkgRemover;
@@ -419,6 +424,7 @@ namespace ColourClashNet.Components
                 DataProcessed = processedResult.DataOut;
                 LastProcessedOptions = transformOptions;
                 LastTextScreen = (transformProcessing as ITextScreenSource)?.Screen;
+                LastMachineData = ColourClashNet.Export.MachineDataResolver.Collect(transformProcessing);
                 LogMan.Message(sClass, sMethod, $"{transformOptions.TransformType} completed in {processedResult.ProcessingTimeMilliseconds:f0} ms : {DataProcessed.Colors} colors, error {processedResult.TransformationError:g4}");
                 ImageProcessed = ImageToolsGDI.ImageDataToGdiImage(DataProcessed);
                 OnProcess?.Invoke(this, new ColorManagerProcessEventArgs

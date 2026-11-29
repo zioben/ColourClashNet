@@ -1,0 +1,13 @@
+// Amstrad CPC mode 0: .scr with AMSDOS header and BASIC loader, sjasmplus source with viewer.
+{
+  "Version": 1,
+  "Name": "Amstrad CPC exports",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 140, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Options": { "$type": "Cpc", "VideoMode": "Mode0" } },
+    { "$type": "Export", "Format": "Cpc.Scr", "File": "output/cpc/photo.scr" },
+    { "$type": "Export", "Format": "Cpc.Sjasm", "File": "output/cpc/photo.asm" }
+  ]
+}

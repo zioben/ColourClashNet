@@ -2,6 +2,7 @@
 using ColourClashNet.Components;
 using ColourClashNet.Controls;
 using ColourClashNet.Drawing;
+using ColourClashNet.Export;
 using ColourClashNet.Imaging;
 using ColourClashNet.Log;
 using ColourClashNet.Pipeline;
@@ -81,6 +82,7 @@ namespace ColourClashNet
             InitMenu();
             CreateScaleMenuItems();
             CreatePipelineMenu();
+            CreateExportMenu();
             CreateTabManager();
         }
 
@@ -319,6 +321,136 @@ namespace ColourClashNet
         /// File filter of the pipeline dialogs.
         /// </summary>
         const string PipelineFileFilter = "Pipeline (*.json)|*.json|All files (*.*)|*.*";
+
+        #region Machine and source code exports
+
+        // Settings of the exports, kept between two exports (edited in the export dialog)
+        ExportOptions exportOptions = new();
+
+        /// <summary>
+        /// Adds the export formats to the Export menu, one submenu per platform.
+        /// Only the formats available for the result of the selected tab are enabled.
+        /// </summary>
+        void CreateExportMenu()
+        {
+            // The old Amiga placeholders are replaced by the format submenus
+            amigaToolStripMenuItem.Visible = false;
+            exportToolStripMenuItem.DropDownItems.Add(new ToolStripSeparator());
+            var groupNames = new Dictionary<string, string>
+            {
+                ["Code"] = "Source code",
+                ["Text"] = "Text formats",
+                ["Amiga"] = "Amiga",
+                ["C64"] = "Commodore 64",
+                ["C64Text"] = "Commodore 64 text",
+                ["Zx"] = "ZX Spectrum",
+                ["Cpc"] = "Amstrad CPC",
+            };
+            var items = new List<(ToolStripMenuItem Item, ExportFormat Format)>();
+            foreach (var group in ExportRegistry.Formats.GroupBy(f => f.Group))
+            {
+                var groupItem = new ToolStripMenuItem(groupNames.GetValueOrDefault(group.Key, group.Key));
+                foreach (var format in group)
+                {
+                    var item = new ToolStripMenuItem($"{format.Name} ({format.Extension})") { ToolTipText = format.Description };
+                    item.Click += (s, e) => ExportResult(format);
+                    groupItem.DropDownItems.Add(item);
+                    items.Add((item, format));
+                }
+                exportToolStripMenuItem.DropDownItems.Add(groupItem);
+            }
+            exportToolStripMenuItem.DropDownOpening += (s, e) =>
+            {
+                var manager = SelectedColorAnalyzer?.ColorManager;
+                var available = ExportRegistry.ForData(manager?.DataProcessed, manager?.LastProcessedOptions, manager?.LastMachineData, exportOptions)
+                    .Select(f => f.Id).ToHashSet();
+                foreach (var (item, format) in items)
+                    item.Enabled = available.Contains(format.Id);
+            };
+        }
+
+        /// <summary>
+        /// Exports the processed image of the selected tab: export settings, file name, then the files and a summary.
+        /// </summary>
+        void ExportResult(ExportFormat format)
+        {
+            string sM = nameof(ExportResult);
+            var analyzer = SelectedColorAnalyzer;
+            var manager = analyzer?.ColorManager;
+            if (manager?.DataProcessed == null)
+            {
+                MessageBox.Show(this, "There is no processed image to export.", "Export", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            var options = EditExportOptions(format);
+            if (options == null)
+                return;
+            exportOptions = options;
+            using var dialog = new SaveFileDialog
+            {
+                Title = $"Export {format.Name}",
+                Filter = $"{format.Name} (*{format.Extension})|*{format.Extension}|All files (*.*)|*.*",
+                FileName = (string.IsNullOrEmpty(analyzer!.DisplayName) ? "image" : analyzer.DisplayName) + format.Extension,
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+                return;
+            try
+            {
+                var (files, warnings) = ExportRegistry.Export(format.Id, dialog.FileName, manager.DataProcessed, manager.LastProcessedOptions, manager.LastMachineData,
+                    options with { Source = analyzer.DisplayName, Transformation = manager.LastProcessedOptions?.TransformType.ToString() ?? "" });
+                LogMan.Message(nameof(FormCClash), sM, $"{format.Id} : {string.Join(", ", files)}");
+                var text = $"Written:\n{string.Join("\n", files.Select(Path.GetFileName))}";
+                if (warnings.Count > 0)
+                    text += $"\n\nThe image does not respect every limit of the platform:\n{string.Join("\n", warnings)}";
+                MessageBox.Show(this, text, $"Export {format.Name}", MessageBoxButtons.OK, warnings.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+            {
+                LogMan.Error(nameof(FormCClash), sM, $"{format.Id} export failed : {ex.Message}", ex);
+                MessageBox.Show(this, ex.Message, $"Export {format.Name}", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        /// <summary>
+        /// Dialog with the export settings in a property grid; returns null when cancelled.
+        /// </summary>
+        ExportOptions? EditExportOptions(ExportFormat format)
+        {
+            // The grid edits the record in place through its init setters: work on a copy
+            var options = exportOptions with { };
+            using var form = new Form
+            {
+                Text = $"Export {format.Name}",
+                Size = new Size(460, 520),
+                StartPosition = FormStartPosition.CenterParent,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                ShowInTaskbar = false,
+            };
+            var description = new Label { Dock = DockStyle.Top, Height = 44, Padding = new Padding(6), Text = format.Description };
+            var grid = new PropertyGrid { Dock = DockStyle.Fill, SelectedObject = options, ToolbarVisible = false };
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(4) };
+            var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Width = 90 };
+            var ok = new Button { Text = "Export...", DialogResult = DialogResult.OK, Width = 90 };
+            buttons.Controls.Add(cancel);
+            buttons.Controls.Add(ok);
+            form.Controls.Add(grid);
+            form.Controls.Add(description);
+            form.Controls.Add(buttons);
+            form.AcceptButton = ok;
+            form.CancelButton = cancel;
+            if (form.ShowDialog(this) != DialogResult.OK)
+                return null;
+            var errors = options.Validate().ToList();
+            if (errors.Count > 0)
+            {
+                MessageBox.Show(this, string.Join("\n", errors), "Export settings", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return null;
+            }
+            return options;
+        }
+
+        #endregion
 
         /// <summary>
         /// Adds the Pipeline menu: save the current settings, run a pipeline on the current image or in a new tab.

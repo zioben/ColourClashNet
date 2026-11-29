@@ -1,4 +1,5 @@
 using ColourClashNet.Color.Transformation;
+using ColourClashNet.Export;
 using ColourClashNet.Imaging;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
@@ -110,6 +111,9 @@ namespace ColourClashNet.Pipeline
             var stepResults = new List<PipelineStepResult>();
             var image = input;
             lastScreen = null;
+            lastOptions = null;
+            lastData = null;
+            lastSource = input?.Name ?? "";
 
             var errors = pipeline?.Validate().ToList() ?? new List<string> { "pipeline is missing" };
             if (errors.Count > 0)
@@ -193,15 +197,27 @@ namespace ColourClashNet.Pipeline
         // Text screen of the last transformation that produced one, for the ExportText steps
         TextScreen? lastScreen;
 
+        // Options and machine data of the last transformation, for the Export steps (cleared when another step changes the image)
+        TransformOptions? lastOptions;
+        IReadOnlyList<object>? lastData;
+        string lastSource = "";
+
         /// <summary>
         /// Runs one step.
         /// </summary>
         /// <returns>The new image (null on failure), a message and the transformation error (NaN when not applicable).</returns>
         (ImageData? image, string message, double error) RunStep(PipelineStep step, ImageData? image, CancellationToken token)
         {
+            // A step that changes the image makes the machine data of the last transformation obsolete
+            if (step is LoadStep or CropStep or ResizeStep or RoiStep or BlobStep)
+            {
+                lastOptions = null;
+                lastData = null;
+            }
             if (step is LoadStep load)
             {
                 var path = ResolvePath(load.File);
+                lastSource = Path.GetFileName(path);
                 var loaded = File.Exists(path) ? ImageTools.LoadImage(path) : null;
                 return loaded == null
                     ? (null, $"cannot load {path}", double.NaN)
@@ -267,6 +283,11 @@ namespace ColourClashNet.Pipeline
                         var result = transform.Process(image, null, token);
                         token.ThrowIfCancellationRequested();
                         lastScreen = result.IsSuccess && transform is ITextScreenSource source ? source.Screen : lastScreen;
+                        if (result.IsSuccess)
+                        {
+                            lastOptions = options;
+                            lastData = MachineDataResolver.Collect(transform);
+                        }
                         return result.IsSuccess
                             ? (result.DataOut, $"{transform.Type} : {result.DataOut!.Colors} colors, error {result.TransformationError:g4}", result.TransformationError)
                             : (null, result.Message, double.NaN);
@@ -286,6 +307,28 @@ namespace ColourClashNet.Pipeline
                             _ => ImageTools.SaveImage(image, path, ImageSaveFormat.Png, save.Quality),
                         };
                         return saved ? (image, $"saved {path}", double.NaN) : (null, $"cannot save {path}", double.NaN);
+                    }
+                case ExportStep export:
+                    {
+                        var path = ResolvePath(export.File);
+                        try
+                        {
+                            var options = export.Options with
+                            {
+                                Source = string.IsNullOrEmpty(export.Options.Source) ? lastSource : export.Options.Source,
+                                Transformation = string.IsNullOrEmpty(export.Options.Transformation) ? lastOptions?.TransformType.ToString() ?? "" : export.Options.Transformation,
+                            };
+                            var (files, warnings) = ExportRegistry.Export(export.Format, path, image, lastOptions, lastData, options);
+                            return (image, $"{export.Format} : {files.Count} files written{(warnings.Count > 0 ? $", {warnings.Count} warnings: {warnings[0]}" : "")}", double.NaN);
+                        }
+                        catch (ArgumentException ex)
+                        {
+                            return (null, $"{export.Format} : {ex.Message}", double.NaN);
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            return (null, $"cannot write {path} : {ex.Message}", double.NaN);
+                        }
                     }
                 case ExportTextStep export:
                     {

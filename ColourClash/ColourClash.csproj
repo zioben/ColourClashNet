@@ -17,6 +17,8 @@
 
   <!-- Example pipelines and their images, copied next to the executable (output folders excluded) -->
   <ItemGroup>
+    <!-- The examples may write source files (e.g. C#) in their output folders: never compile them -->
+    <Compile Remove="PipelineExamples\**" />
     <None Include="PipelineExamples\**\*" Exclude="PipelineExamples\**\output\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

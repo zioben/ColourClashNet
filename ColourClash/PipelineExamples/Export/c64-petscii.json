@@ -1,0 +1,13 @@
+// C64 PETSCII text screen exported as a BASIC program (DATA lines) and as ACME source with viewer.
+{
+  "Version": 1,
+  "Name": "C64 text exports",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 140, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Options": { "$type": "C64", "VideoMode": "TextPetsciiUpper" } },
+    { "$type": "Export", "Format": "C64Text.Basic", "File": "output/c64text/screen.prg" },
+    { "$type": "Export", "Format": "C64Text.Acme", "File": "output/c64text/screen.asm" }
+  ]
+}
