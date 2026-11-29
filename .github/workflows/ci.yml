@@ -58,7 +58,10 @@ jobs:
           fi
           make -C vasm CPU=m68k SYNTAX=mot
           git clone --depth 1 https://github.com/meonwax/acme.git acme
-          make -C acme/src
+          # The Makefile strips "acme" while MinGW writes "acme.exe": the link is what matters
+          make -C acme/src || true
+          test -f vasm/vasmm68k_mot.exe
+          test -f acme/src/acme.exe
           echo "VASM_M68K=$(cygpath -w "$PWD/vasm/vasmm68k_mot.exe")" >> "$GITHUB_ENV"
           echo "ACME=$(cygpath -w "$PWD/acme/src/acme.exe")" >> "$GITHUB_ENV"
 
