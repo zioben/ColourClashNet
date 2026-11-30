@@ -49,18 +49,23 @@ namespace ColourClashNet.Export
             return bytes;
         }
 
-        /// <summary>Load address of the text screen binary ($C000: screen codes, colors at $C3E8, background at $C7D0).</summary>
+        /// <summary>
+        /// Load address of the text screen binary ($C000: screen codes, colors at $C3E8, background at $C7D0,
+        /// multicolor colors at $C7D1 and $C7D2).
+        /// </summary>
         public const int TextAddress = 0xC000;
 
         /// <summary>
-        /// Binary of a 40x25 text screen for the BASIC loader: load address $C000, 1000 screen codes, 1000 colors, background.
+        /// Binary of a 40x25 text screen for the BASIC loader: load address $C000, 1000 screen codes, 1000 colors, background,
+        /// then the two multicolor colors (0 when the screen is not multicolor).
         /// </summary>
         public static byte[] ToTextBinary(this TextScreen screen)
         {
             if (screen.Columns != 40 || screen.Rows != 25)
                 throw new ArgumentException("the C64 text binary holds a 40x25 screen");
             var (codes, colors, background) = TextBytes(screen);
-            return new byte[] { TextAddress & 0xFF, TextAddress >> 8 }.Concat(codes).Concat(colors).Append(background).ToArray();
+            var (first, second) = MulticolorBytes(screen);
+            return new byte[] { TextAddress & 0xFF, TextAddress >> 8 }.Concat(codes).Concat(colors).Append(background).Append(first).Append(second).ToArray();
         }
 
         /// <summary>Description of a bitmap, for the <c>.txt</c> files and the source headers.</summary>
@@ -90,6 +95,7 @@ namespace ColourClashNet.Export
                 .Add("screenRam", $"{screen.Columns * screen.Rows} screen codes")
                 .Add("colorRam", $"{screen.Columns * screen.Rows} foreground colors")
                 .Add("background", screen.SharedBackground >= 0 ? screen.SharedBackground : screen.Background[0, 0])
+                .Add("multicolor", screen.HasMulticolor ? $"on: shared colors {screen.MulticolorColor1} ($D022) and {screen.MulticolorColor2} ($D023), color RAM bit 3 = multicolor character" : "off")
                 .Add("created", DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
 
         internal static ExportMetadata Common(ExportOptions options, string platform, string format)
@@ -132,7 +138,8 @@ namespace ColourClashNet.Export
         }
 
         /// <summary>
-        /// ACME data source of a text screen: <c>name_screen</c> (screen codes), <c>name_color</c>, <c>name_background</c>.
+        /// ACME data source of a text screen: <c>name_screen</c> (screen codes), <c>name_color</c>, <c>name_background</c>,
+        /// <c>name_multicolor</c> (the two shared multicolor colors).
         /// </summary>
         public static string ToAcme(this TextScreen screen, ExportOptions options, string name, ExportMetadata? metadata = null)
         {
@@ -143,6 +150,8 @@ namespace ColourClashNet.Export
             sb.Append($"{name}_color\t; color RAM\n");
             AppendBytes(sb, colors, options.ValuesPerLine, "!byte");
             sb.Append($"{name}_background\n\t!byte ${background:x2}\n");
+            var (first, second) = MulticolorBytes(screen);
+            sb.Append($"{name}_multicolor\t; $D022, $D023{(screen.HasMulticolor ? "" : " (not used)")}\n\t!byte ${first:x2},${second:x2}\n");
             return sb.ToString();
         }
 
@@ -151,8 +160,12 @@ namespace ColourClashNet.Export
         {
             var data = screen.ToC64Screen();
             int n = screen.Columns * screen.Rows;
-            return (data[..n], data[n..(2 * n)], data[^1]);
+            return (data[..n], data[n..(2 * n)], data[2 * n]);
         }
+
+        /// <summary>The two shared multicolor colors of a text screen ($D022, $D023), 0 when not multicolor.</summary>
+        internal static (byte First, byte Second) MulticolorBytes(TextScreen screen)
+            => screen.HasMulticolor ? ((byte)(screen.MulticolorColor1 & 15), (byte)(screen.MulticolorColor2 & 15)) : ((byte)0, (byte)0);
 
         #endregion
 

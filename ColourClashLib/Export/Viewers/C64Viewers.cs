@@ -61,6 +61,11 @@ namespace ColourClashNet.Export.Viewers
                 sb.Append($"\tlda {name}_color+${page * 0x100:x3},x\n\tsta ${0xD800 + page * 0x100:x4},x\n");
             sb.Append("\tinx\n\tbne copy\n");
             sb.Append($"\tlda #${(lower ? 0x17 : 0x15):x2}\n\tsta $d018\t; {(lower ? "lower / upper case" : "upper case / graphics")} characters\n");
+            if (screen.HasMulticolor)
+            {
+                sb.Append($"\tlda {name}_multicolor\n\tsta $d022\t; shared multicolor colors\n\tlda {name}_multicolor+1\n\tsta $d023\n");
+                sb.Append("\tlda #$18\n\tsta $d016\t; multicolor characters\n");
+            }
             sb.Append("loop\tjmp loop\n\n");
             sb.Append($"\t!source \"{dataFile}\"\n");
             return sb.ToString();
@@ -105,6 +110,11 @@ namespace ColourClashNet.Export.Viewers
                 "40 GET K$:IF K$=\"\" THEN 40",
                 "50 END",
             };
+            if (screen.HasMulticolor)
+            {
+                var (first, second) = C64Export.MulticolorBytes(screen);
+                lines.Insert(3, $"35 POKE 53282,{first}:POKE 53283,{second}:POKE 53270,216");
+            }
             var data = codes.Concat(colors).ToArray();
             int line = 100;
             for (int i = 0; i < data.Length; i += 16, line += 10)
@@ -124,8 +134,10 @@ namespace ColourClashNet.Export.Viewers
                 $"10 IF A=0 THEN A=1:LOAD\"{fileName.ToUpperInvariant()}\",8,1",
                 $"20 POKE 53280,{Math.Max(0, border) & 15}:POKE 53281,PEEK(51152):POKE 53272,{(lower ? 23 : 21)}",
                 "30 FOR I=0 TO 999:POKE 1024+I,PEEK(49152+I):POKE 55296+I,PEEK(50152+I):NEXT",
-                "40 GET K$:IF K$=\"\" THEN 40",
             };
+            if (screen.HasMulticolor)
+                lines.Add("35 POKE 53282,PEEK(51153):POKE 53283,PEEK(51154):POKE 53270,216");
+            lines.Add("40 GET K$:IF K$=\"\" THEN 40");
             return string.Join("\n", lines) + "\n";
         }
     }

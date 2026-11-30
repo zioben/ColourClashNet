@@ -170,7 +170,7 @@ namespace XUnitTester
             var loader = text.ToBasicLoader("screen", 0);
             Assert.Contains("LOAD\"SCREEN\",8,1", loader);
             Assert.NotEmpty(C64Basic.Tokenize(loader));
-            Assert.Equal(2003, text.ToTextBinary().Length);
+            Assert.Equal(2005, text.ToTextBinary().Length);
         }
 
         [Fact]

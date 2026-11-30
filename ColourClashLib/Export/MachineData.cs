@@ -259,9 +259,14 @@ namespace ColourClashNet.Export
     public sealed class C64Bitmap : MachineDataModel
     {
         /// <summary>Creates an empty bitmap of <paramref name="columns"/> x <paramref name="rows"/> cells (40x25 on the C64).</summary>
-        public C64Bitmap(C64BitmapMode mode, int columns = 40, int rows = 25)
+        /// <param name="mode">Hires or multicolor</param>
+        /// <param name="columns">Cells per row</param>
+        /// <param name="rows">Rows of cells</param>
+        /// <param name="palette">The 16 colors of the C64 (a reference palette); default: the default reference palette</param>
+        public C64Bitmap(C64BitmapMode mode, int columns = 40, int rows = 25, IReadOnlyList<int>? palette = null)
         {
             Mode = mode;
+            Palette = palette ?? ColourClashNet.Color.Transformation.ColorTransformCbm64.HardwarePalette;
             Columns = columns;
             Rows = rows;
             Bitmap = new byte[columns * rows * 8];
@@ -271,6 +276,9 @@ namespace ColourClashNet.Export
 
         /// <summary>Bitmap mode.</summary>
         public C64BitmapMode Mode { get; }
+
+        /// <summary>The 16 colors used to read and draw the color codes (a C64 reference palette).</summary>
+        public IReadOnlyList<int> Palette { get; }
 
         /// <summary>Cells per row.</summary>
         public int Columns { get; }
@@ -296,7 +304,7 @@ namespace ColourClashNet.Export
         /// <inheritdoc/>
         public override ImageData Render()
         {
-            var palette = ColourClashNet.Color.Transformation.ColorTransformCbm64.HardwarePalette;
+            var palette = Palette;
             var matrix = new int[Rows * 8, Columns * 8];
             for (int cell = 0; cell < Columns * Rows; cell++)
             {
