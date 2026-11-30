@@ -143,6 +143,12 @@ namespace ColourClashNet.Color.Transformation
         public ColorTransformCbm64.C64VideoMode VideoMode { get; init; } = ColorTransformCbm64.C64VideoMode.Multicolor;
 
         /// <summary>
+        /// Reference palette of the 16 VIC-II colors (base palette, enhanced palette and exports); Custom = <see cref="TransformOptions.UserPalette"/>.
+        /// </summary>
+        [Category("C64"), Description("Reference palette of the 16 C64 colors (emulator palettes); Custom = UserPalette")]
+        public C64ReferencePalette ReferencePalette { get; init; } = C64ReferencePalette.Default;
+
+        /// <summary>
         /// Marks the tile grid on the output image.
         /// </summary>
         [Category("C64"), Description("Marks the tile grid on the output image")]
@@ -184,6 +190,10 @@ namespace ColourClashNet.Color.Transformation
                 yield return $"{nameof(VideoMode)} {VideoMode} is not implemented yet";
             foreach (var error in OptionsValidation.ValidateNested(nameof(TileReduction), TileReduction))
                 yield return error;
+            if (!Enum.IsDefined(ReferencePalette))
+                yield return $"{nameof(ReferencePalette)} {ReferencePalette} is not valid";
+            if (ReferencePalette == C64ReferencePalette.Custom && (UserPalette == null || UserPalette.Count != 16))
+                yield return $"{nameof(ReferencePalette)} Custom needs the 16 C64 colors in {nameof(UserPalette)} (it has {UserPalette?.Count ?? 0})";
             if (!Enum.IsDefined(TextMetric))
                 yield return $"{nameof(TextMetric)} {TextMetric} is not valid";
             if (TextErrorDiffusion is < 0 or > 1 || double.IsNaN(TextErrorDiffusion))

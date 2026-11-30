@@ -22,7 +22,7 @@ namespace ColourClashNet.Color.Transformation
     /// The text modes replace every 8x8 cell with a PETSCII character (nested <see cref="ColorTransformAsciiArt"/>):
     /// one background for the whole screen, one foreground per cell; <see cref="Screen"/> holds the screen and color RAM.
     /// </summary>
-    public class ColorTransformCbm64 : ColorTransformBase<C64Options>, ITextScreenSource
+    public partial class ColorTransformCbm64 : ColorTransformBase<C64Options>, ITextScreenSource
     {
         static readonly string sC = nameof(ColorTransformCbm64);
 
@@ -80,6 +80,15 @@ namespace ColourClashNet.Color.Transformation
             /// Text mode with the ROM lower and upper case PETSCII set
             /// </summary>
             TextPetsciiLower,
+            /// <summary>
+            /// Multicolor text mode, upper case and graphics set: normal characters (colors 0-7) and multicolor characters
+            /// (background, two shared colors, cell color 0-7)
+            /// </summary>
+            TextPetsciiUpperMulticolor,
+            /// <summary>
+            /// Multicolor text mode, lower and upper case set
+            /// </summary>
+            TextPetsciiLowerMulticolor,
         }
 
 
@@ -89,31 +98,8 @@ namespace ColourClashNet.Color.Transformation
 
 
 
-        /// <summary>
-        /// The 16 colors of the VIC-II, in hardware order (index = C64 color code).
-        /// </summary>
-        public static IReadOnlyList<int> HardwarePalette { get; } = new List<int>
-                {
-                    0x00_00_00_00,
-                    0x00_FF_FF_FF,
-                    0x00_89_40_36,
-                    0x00_7A_BF_C7,
-                    0x00_8A_46_AE,
-                    0x00_68_A9_41,
-                    0x00_3E_31_A2,
-                    0x00_D0_DC_71,
-                    0x00_90_5F_25,
-                    0x00_5C_47_00,
-                    0x00_BB_77_6D,
-                    0x00_55_55_55,
-                    0x00_80_80_80,
-                    0x00_AC_EA_88,
-                    0x00_7C_70_DA,
-                    0x00_AB_AB_AB,
-                };
-
-        // C64 hardware palette (VIC-II, 16 colors)
-        readonly Palette basePalette = new Palette().Create(HardwarePalette);
+        // Base and enhanced palettes of the run, rebuilt from the reference palette of the options (see ColorTransformCbm64_Palettes.cs)
+        Palette basePalette = new Palette().Create(HardwarePalette);
 
         /// <inheritdoc/>
         public TextScreen? Screen { get; private set; }
@@ -128,39 +114,24 @@ namespace ColourClashNet.Color.Transformation
         #endregion
 
         /// <summary>
-        /// Creates the C64 transformation and builds the enhanced palette.
+        /// Creates the C64 transformation.
         /// </summary>
         public ColorTransformCbm64()
         {
             Description = "Reduce color to C64 palette";
-            CreateEnhancedPalette();
+            enhancedPalette = new Palette().Create(EnhancedPalette(HardwarePalette));
         }
 
         /// <summary>
-        /// Builds the enhanced palette: base colors plus the mean of every pair with brightness difference below 15%.
+        /// Rebuilds the base and the enhanced palettes from the reference palette of the options.
         /// </summary>
-        void CreateEnhancedPalette()
+        void CreatePalettes()
         {
-            var sM = nameof(CreateEnhancedPalette);
-            var baseList = basePalette.ToList();
-            var enhancedList = basePalette.ToList();
-            for (int i = 0; i < basePalette.Count - 1; i++)
-            {
-                for (int j = i + 1; j < basePalette.Count; j++)
-                {
-                    int rgbA = baseList[i];
-                    int rgbB = baseList[j];
-                    var hsvA = HSV.CreateFromIntRGB(rgbA);
-                    var hsvB = HSV.CreateFromIntRGB(rgbB);
-                    // Only colors with similar brightness blend well when mixed on screen
-                    if (Math.Abs(hsvA.V - hsvB.V) < 15.0)
-                    {
-                        int rgbM = ColorIntExt.GetColorMean(rgbA, rgbB);
-                        enhancedList.Add(rgbM);
-                    }
-                }
-            }
-            enhancedPalette = new Palette().Create(enhancedList);
+            string sM = nameof(CreatePalettes);
+            var reference = ReferencePalette(Options.ReferencePalette, Options.UserPalette);
+            basePalette = new Palette().Create(reference);
+            enhancedPalette = new Palette().Create(EnhancedPalette(reference));
+            LogDebug(sC, sM, $"{Type} : {Options.ReferencePalette} reference palette, {enhancedPalette.Count} enhanced colors");
         }
 
         #region fluent with - set
@@ -257,18 +228,23 @@ namespace ColourClashNet.Color.Transformation
         /// <summary>
         /// Text modes: PETSCII characters with the C64 palette, one background shared by the whole screen.
         /// </summary>
-        ColorTransformResult ToText(BuiltInCharacterSet characterSet, CancellationToken token)
+        ColorTransformResult ToText(BuiltInCharacterSet characterSet, bool multicolor, CancellationToken token)
         {
             string sM = nameof(ToText);
             var textOptions = Options.InheritCommon(new AsciiArtOptions
             {
                 CharacterSet = characterSet,
-                Palette = TextPalette.C64,
                 ColorMode = TextColorMode.SharedBackground,
+                MulticolorCharacters = multicolor,
                 AutoBackground = true,
                 ErrorMetric = Options.TextMetric,
                 ErrorDiffusion = Options.TextErrorDiffusion,
-            });
+            }) with
+            {
+                // The reference palette, in C64 color code order: the palette indexes of the screen are the color codes
+                Palette = TextPalette.Custom,
+                UserPalette = basePalette.ToList(),
+            };
             LogDebug(sC, sM, $"{Type} : {Options.VideoMode} : {characterSet}, {textOptions.ErrorMetric}");
             var text = ForwardEventsFrom(new ColorTransformAsciiArt { Options = textOptions });
             var result = text.Process(ImageSource, null, token);
@@ -288,14 +264,21 @@ namespace ColourClashNet.Color.Transformation
             Screen = null;
             try
             {
+                CreatePalettes();
                 ColorTransformResult result;
                 switch (Options.VideoMode)
                 {
                     case C64VideoMode.TextPetsciiUpper:
-                        result = ToText(BuiltInCharacterSet.PetsciiUpper, token);
+                        result = ToText(BuiltInCharacterSet.PetsciiUpper, false, token);
                         break;
                     case C64VideoMode.TextPetsciiLower:
-                        result = ToText(BuiltInCharacterSet.PetsciiLower, token);
+                        result = ToText(BuiltInCharacterSet.PetsciiLower, false, token);
+                        break;
+                    case C64VideoMode.TextPetsciiUpperMulticolor:
+                        result = ToText(BuiltInCharacterSet.PetsciiUpper, true, token);
+                        break;
+                    case C64VideoMode.TextPetsciiLowerMulticolor:
+                        result = ToText(BuiltInCharacterSet.PetsciiLower, true, token);
                         break;
                     case C64VideoMode.DebugEnhancedPalette:
                         result = ToDebugImage(ImageSource, enhancedPalette, token);

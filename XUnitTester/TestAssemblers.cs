@@ -156,13 +156,18 @@ namespace XUnitTester
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void C64_AcmeViewers_Assemble(bool text)
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void C64_AcmeViewers_Assemble(bool text, bool multicolorText)
         {
             var acme = FindTool("ACME", "acme");
             Assert.SkipWhen(acme == null, "ACME not found: set ACME or put acme on the PATH");
-            var options = new C64Options { VideoMode = text ? ColorTransformCbm64.C64VideoMode.TextPetsciiUpper : ColorTransformCbm64.C64VideoMode.Multicolor };
+            var options = new C64Options
+            {
+                VideoMode = !text ? ColorTransformCbm64.C64VideoMode.Multicolor
+                    : multicolorText ? ColorTransformCbm64.C64VideoMode.TextPetsciiUpperMulticolor : ColorTransformCbm64.C64VideoMode.TextPetsciiUpper,
+            };
             var (image, transformOptions, data) = Transform(Gradient(320, 200), options);
             var folder = TempFolder();
             try

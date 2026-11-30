@@ -54,6 +54,7 @@ from the run page (artifact `sample-pipeline-results`).
 | File | Result |
 |-|-|
 | `c64-petscii.json` | C64 PETSCII text mode, 40x25; also the C64 screen data (`.bin`) and the text |
+| `c64-petscii-multicolor.json` | C64 multicolor PETSCII text with the VICE palette, ACME data and viewer |
 | `vic20-petscii.json` | VIC-20, 22x23 characters, 8 foreground colors |
 | `pc-ansi.json` | PC ANSI art, 80 columns of CP437, 16 colors, blurred metric; ANSI art file (`.ans`) |
 | `ascii-mono.json` | 7 bit ASCII art, white on black, text file |

@@ -263,16 +263,17 @@ namespace ColourClashNet.Export
         /// <param name="image">Image of 8 x columns by 8 x rows pixels (320x200 for the full screen)</param>
         /// <param name="mode">Hires or multicolor</param>
         /// <param name="background">Multicolor background (0-15), or -1 to choose the color that fits every cell</param>
+        /// <param name="palette">The 16 C64 colors of the image (a reference palette); default: the default reference palette</param>
         /// <exception cref="ArgumentException">Size not a multiple of 8.</exception>
-        public static C64Bitmap ToC64Bitmap(this ImageData image, C64BitmapMode mode, int background = -1)
+        public static C64Bitmap ToC64Bitmap(this ImageData image, C64BitmapMode mode, int background = -1, IReadOnlyList<int>? palette = null)
         {
             ImageData.AssertValid(image);
             if (image.Width % 8 != 0 || image.Height % 8 != 0)
                 throw new ArgumentException($"a C64 bitmap needs a size multiple of 8 (320x200 for the full screen), the image is {image.Width}x{image.Height}");
-            var palette = ColorTransformCbm64.HardwarePalette;
+            palette ??= ColorTransformCbm64.HardwarePalette;
             var matrix = image.GetMatrix();
             int columns = image.Width / 8, rows = image.Height / 8;
-            var model = new C64Bitmap(mode, columns, rows);
+            var model = new C64Bitmap(mode, columns, rows, palette);
             var cache = new Dictionary<int, int>();
             int IndexOf(int x, int y)
             {
@@ -613,7 +614,11 @@ namespace ColourClashNet.Export
                     C64ExportMode.Multicolor => C64BitmapMode.Multicolor,
                     _ => options is C64Options c64 ? C64ModeOf(c64.VideoMode) : C64BitmapMode.Hires,
                 };
-                return image.ToC64Bitmap(mode);
+                // The colors are read with the reference palette of the transformation
+                var palette = options is C64Options c64Options
+                    ? ColorTransformCbm64.ReferencePalette(c64Options.ReferencePalette, c64Options.UserPalette)
+                    : ColorTransformCbm64.HardwarePalette;
+                return image.ToC64Bitmap(mode, -1, palette);
             }
             if (modelType == typeof(ZxScreen))
                 return options is ZxOptions zx ? image.ToZxScreen(zx.OutputLow, zx.OutputHigh) : image.ToZxScreen();

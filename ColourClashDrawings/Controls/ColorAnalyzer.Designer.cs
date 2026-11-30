@@ -89,6 +89,8 @@
             tabCbm = new TabControl();
             tpCbm64 = new TabPage();
             cbC64VideoMode = new ComboBox();
+            cbC64Palette = new ComboBox();
+            lblC64Palette = new Label();
             lblC64VideoMode = new Label();
             btnReduceColorsC64v1 = new Button();
             tpCbmAmiga = new TabPage();
@@ -906,6 +908,8 @@
             // 
             tpCbm64.Controls.Add(cbC64VideoMode);
             tpCbm64.Controls.Add(lblC64VideoMode);
+            tpCbm64.Controls.Add(cbC64Palette);
+            tpCbm64.Controls.Add(lblC64Palette);
             tpCbm64.Controls.Add(btnReduceColorsC64v1);
             tpCbm64.Location = new Point(4, 24);
             tpCbm64.Name = "tpCbm64";
@@ -924,6 +928,23 @@
             cbC64VideoMode.Size = new Size(193, 23);
             cbC64VideoMode.TabIndex = 19;
             // 
+            // cbC64Palette
+            // 
+            cbC64Palette.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbC64Palette.FormattingEnabled = true;
+            cbC64Palette.Location = new Point(98, 51);
+            cbC64Palette.Name = "cbC64Palette";
+            cbC64Palette.Size = new Size(193, 23);
+            cbC64Palette.TabIndex = 24;
+            // 
+            // lblC64Palette
+            // 
+            lblC64Palette.Location = new Point(9, 54);
+            lblC64Palette.Name = "lblC64Palette";
+            lblC64Palette.Size = new Size(83, 21);
+            lblC64Palette.TabIndex = 25;
+            lblC64Palette.Text = "Palette";
+            // 
             // lblC64VideoMode
             // 
             lblC64VideoMode.Location = new Point(9, 25);
@@ -935,7 +956,7 @@
             // btnReduceColorsC64v1
             // 
             btnReduceColorsC64v1.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            btnReduceColorsC64v1.Location = new Point(9, 66);
+            btnReduceColorsC64v1.Location = new Point(9, 86);
             btnReduceColorsC64v1.Name = "btnReduceColorsC64v1";
             btnReduceColorsC64v1.Size = new Size(282, 48);
             btnReduceColorsC64v1.TabIndex = 18;
@@ -2052,6 +2073,8 @@
         private TabControl tabCbm;
         private TabPage tpCbm64;
         private ComboBox cbC64VideoMode;
+        private ComboBox cbC64Palette;
+        private Label lblC64Palette;
         private Label lblC64VideoMode;
         private Button btnReduceColorsC64v1;
         private TabPage tpCbmAmiga;

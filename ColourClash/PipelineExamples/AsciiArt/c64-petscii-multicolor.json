@@ -1,0 +1,14 @@
+// C64 multicolor PETSCII text with the VICE reference palette: normal and multicolor characters, cell colors 0-7.
+{
+  "Version": 1,
+  "Name": "C64 PETSCII multicolor, VICE palette",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 140, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Options": { "$type": "C64", "VideoMode": "TextPetsciiUpperMulticolor", "ReferencePalette": "Vice" } },
+    { "$type": "Save", "File": "output/c64-petscii-multicolor.png" },
+    { "$type": "Export", "Format": "C64Text.Acme", "File": "output/c64-petscii-multicolor.asm" },
+    { "$type": "Viewer", "Format": "C64Text.Acme", "File": "output/c64-petscii-multicolor-viewer.asm" }
+  ]
+}
