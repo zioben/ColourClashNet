@@ -1,5 +1,9 @@
 # New platforms – analysis and work plan
 
+Status: **approved**; work in progress (phase 3 first).
+
+Decisions: start with `TilePalettes` (phase 3); consoles get graphics data only (tiles, maps, palettes), no ROM viewers;
+Apple II: hires, double hires and lores.
 Status: **approved**, work in progress.
 
 Decisions: consoles get graphics data only (tiles, maps, palettes), no ROM viewers; Apple II: hires, double hires and lores.
@@ -126,3 +130,11 @@ New hardware palettes to add: TMS9918, VIC-20, TED (121), NES, Mega Drive levels
 5. **Apple II** (F).
 6. **Exports and viewers** of the new platforms (RISC OS Sprite, MacPaint, PC-98 planes, Lynx sprites, console tiles,
    Apple II hires, TI pattern tables, BBC screen), in the export / viewer layers.
+
+## Progress
+
+- **Phase 3 done**: `ColorTransformTilePalettes` with presets for Mega Drive, Master System, Game Gear, NES, SNES mode 1,
+  Game Boy, Game Boy Color, PC Engine, Neo Geo and Custom; `TileMap` model; exports `Console.Binary` and `Console.C`;
+  tab **Consoles**; examples in `PipelineExamples/Consoles`. Above the tile limit the tiles are grouped with a k-medoids
+  in the colors of their palettes (the first version, single linkage on the indexes, left large blocks on the NES).
+

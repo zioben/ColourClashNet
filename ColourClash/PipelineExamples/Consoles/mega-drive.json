@@ -1,0 +1,15 @@
+// Sega Mega Drive: 4 palettes of 15 colors + backdrop (RGB333), 320x224.
+// Exports the tiles, the map and the palettes in the layout of the console (binary files and C header).
+{
+  "Version": 1,
+  "Name": "MegaDrive",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 120, "Width": 320, "Height": 224 },
+    { "$type": "Transform", "Options": { "$type": "TilePalettes", "System": "MegaDrive" } },
+    { "$type": "Save", "File": "output/mega-drive.png" },
+    { "$type": "Export", "Format": "Console.Binary", "File": "output/mega-drive.chr" },
+    { "$type": "Export", "Format": "Console.C", "File": "output/mega-drive.h" }
+  ]
+}

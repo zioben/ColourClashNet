@@ -64,6 +64,11 @@ from the run page (artifact `sample-pipeline-results`).
 | `atari-atascii.json` | Atari 8 bit ATASCII, two blues |
 | `custom-shades.json` | Custom character set from a tile sheet: `Charsets/shades.png` + `Charsets/shades.charset.json` |
 
+### Consoles (`TilePalettes`)
+Every file converts the photo for one console and exports the tiles, the map and the palettes (binary and C header):
+`mega-drive.json`, `master-system.json`, `game-gear.json`, `nes.json`, `snes-mode1.json`, `game-boy.json`,
+`game-boy-color.json`, `pc-engine.json`, `neo-geo.json`.
+
 ### Export (`Export` and `Viewer` steps)
 The `Export` steps write the data, the `Viewer` steps the programs that show them.
 

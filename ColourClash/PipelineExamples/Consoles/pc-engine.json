@@ -1,0 +1,15 @@
+// PC Engine: 16 palettes of 15 colors + shared color 0 (RGB333), 256x224.
+// Exports the tiles, the map and the palettes in the layout of the console (binary files and C header).
+{
+  "Version": 1,
+  "Name": "PcEngine",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 256, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 80, "Width": 256, "Height": 224 },
+    { "$type": "Transform", "Options": { "$type": "TilePalettes", "System": "PcEngine" } },
+    { "$type": "Save", "File": "output/pc-engine.png" },
+    { "$type": "Export", "Format": "Console.Binary", "File": "output/pc-engine.chr" },
+    { "$type": "Export", "Format": "Console.C", "File": "output/pc-engine.h" }
+  ]
+}

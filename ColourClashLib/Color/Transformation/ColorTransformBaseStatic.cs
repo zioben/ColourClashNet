@@ -54,6 +54,7 @@ namespace ColourClashNet.Color.Transformation
                 CpcOptions o => new ColorTransformAmstradCPC { Options = o },
                 ZxOptions o => new ColorTransformZxSpectrum { Options = o },
                 AsciiArtOptions o => new ColorTransformAsciiArt { Options = o },
+                TilePalettesOptions o => new ColorTransformTilePalettes { Options = o },
                 _ => throw new ArgumentOutOfRangeException(sMethod, $"Options {options.GetType().Name} not supported"),
             };
         }

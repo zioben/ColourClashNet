@@ -1,0 +1,15 @@
+// SNES mode 1: 8 palettes of 15 colors + backdrop (RGB555), 256x224.
+// Exports the tiles, the map and the palettes in the layout of the console (binary files and C header).
+{
+  "Version": 1,
+  "Name": "SnesMode1",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 256, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 80, "Width": 256, "Height": 224 },
+    { "$type": "Transform", "Options": { "$type": "TilePalettes", "System": "SnesMode1" } },
+    { "$type": "Save", "File": "output/snes-mode1.png" },
+    { "$type": "Export", "Format": "Console.Binary", "File": "output/snes-mode1.chr" },
+    { "$type": "Export", "Format": "Console.C", "File": "output/snes-mode1.h" }
+  ]
+}

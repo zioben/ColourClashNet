@@ -1,0 +1,15 @@
+// Game Boy: 4 shades, 256 tiles, 160x144.
+// Exports the tiles, the map and the palettes in the layout of the console (binary files and C header).
+{
+  "Version": 1,
+  "Name": "GameBoy",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/photo.png" },
+    { "$type": "Resize", "Width": 160, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 50, "Width": 160, "Height": 144 },
+    { "$type": "Transform", "Options": { "$type": "TilePalettes", "System": "GameBoy" } },
+    { "$type": "Save", "File": "output/game-boy.png" },
+    { "$type": "Export", "Format": "Console.Binary", "File": "output/game-boy.chr" },
+    { "$type": "Export", "Format": "Console.C", "File": "output/game-boy.h" }
+  ]
+}

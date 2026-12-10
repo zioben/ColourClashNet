@@ -589,6 +589,8 @@ namespace ColourClashNet.Export
                 return kept;
             if (modelType == typeof(TextScreen))
                 throw new ArgumentException("there is no text screen: run the AsciiArt transformation or a C64 text mode first");
+            if (modelType == typeof(TileMap))
+                throw new ArgumentException("there are no tiles: run the TilePalettes transformation first");
             if (image == null)
                 throw new ArgumentException("there is no image to export");
             exportOptions ??= new ExportOptions();

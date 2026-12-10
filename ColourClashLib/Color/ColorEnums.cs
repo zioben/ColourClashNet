@@ -111,6 +111,8 @@ namespace ColourClashNet.Color
         ColorReductionVGA,
         /// <summary>Text art: characters of a character set.</summary>
         ColorReductionAsciiArt,
+        /// <summary>Tiles with one of a few global palettes (consoles).</summary>
+        ColorReductionTilePalettes,
 
     }
 
