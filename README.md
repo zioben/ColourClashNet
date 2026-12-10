@@ -567,10 +567,11 @@ The assembler tests (`TestAssemblers`) need vasm and ACME; without them they are
 ```bash
 VASM_M68K=/path/to/vasmm68k_mot ACME=/path/to/acme dotnet run --project XUnitTester/XUnitTester.csproj
 ```
-vasm: `make CPU=m68k SYNTAX=mot` in the sources from http://sun.hasenbraten.de/vasm; ACME: https://github.com/meonwax/acme.
+vasm: `make CPU=m68k SYNTAX=mot` in the sources from http://sun.hasenbraten.de/vasm (the author changed the distribution
+of the sources in December 2026: get them as the vasm home page says); ACME: https://github.com/meonwax/acme.
 
-**Continuous integration**: `.github/workflows/ci.yml` builds the solution, builds vasm and ACME (MSYS2 / MinGW), runs the tests
-(the assembler tests included), then validates and runs
+**Continuous integration**: `.github/workflows/ci.yml` builds the solution, builds ACME and, when its release can be
+downloaded, vasm (MSYS2 / MinGW), runs the tests (the assembler tests included), then validates and runs
 every example pipeline with the command line tool, on every push and pull request (Windows runner, .NET 10).
 The images produced by the examples can be downloaded from the run page (artifact `sample-pipeline-results`).
 

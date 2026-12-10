@@ -50,7 +50,8 @@ dotnet run --project XUnitTester/XUnitTester.csproj
 - On Linux build with `-p:EnableWindowsTargeting=true`; the UI and `XUnitTester` run on Windows only, SkiaSharp cannot
   load images in the Linux container (the example pipelines are run by the CI).
 - Assembler tests (`TestAssemblers`) need vasm (`VASM_M68K`) and ACME (`ACME`); they are skipped without them.
-- The CI (`.github/workflows/ci.yml`, Windows) builds, builds vasm and ACME, runs the tests and every example pipeline.
+- The CI (`.github/workflows/ci.yml`, Windows) builds, builds ACME and vasm (vasm only when its release can be
+  downloaded: the author changed its distribution in December 2026), runs the tests and every example pipeline.
   A change is done only when the CI is green.
 
 ## Workflow
