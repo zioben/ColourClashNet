@@ -214,7 +214,7 @@ There are lots of classic color reduction algorithms. The majority simply reduce
 | HSV adjust | `ColorTransformLumSat` | Hue rotation (any value, wrapped on the color wheel), saturation and brightness multipliers; non-color pixels are kept |
 | Background removal | `ColorTransformBkgRemover` | Replaces selected background colors |
 | IBM PC | `ColorTransformHercules`, `ColorTransformCGA`, `ColorTransformEGA`, `ColorTransformVGA` | Hercules, CGA modes 4/5/6 and composite artifact colors, EGA 16 colors, VGA 256 colors (RGB666) |
-| Commodore 64 | `ColorTransformCbm64` | Hires, Multicolor, FLI, Hires FLI, base and enhanced palette; PETSCII text modes (`TextPetsciiUpper`, `TextPetsciiLower`) |
+| Commodore 64 | `ColorTransformCbm64` | Hires, Multicolor, FLI, Hires FLI, base and enhanced palette; PETSCII text modes (`TextPetsciiUpper`, `TextPetsciiLower`) and multicolor text modes (`TextPetsciiUpperMulticolor`, `TextPetsciiLowerMulticolor`); reference palettes |
 | Commodore Amiga | `ColorTransformCbmAmiga` | HAM6, HAM8 (each pixel choice scored on the next `HamLookahead` pixels to reduce fringes), Extra Half-Brite |
 | Amstrad CPC | `ColorTransformAmstradCPC` | Modes 0, 1, 2 and 3 on the 27 color palette |
 | ZX Spectrum | `ColorTransformZxSpectrum` | 8x8 attribute cells, normal/bright palettes, automatic seed tuning |
@@ -233,6 +233,15 @@ Notes on some modes:
   Choosing by the error of the current pixel only produces color fringes, so every choice is scored on the
   current pixel plus the next `AmigaOptions.HamLookahead` pixels (default 2, range 0-4; 0 = previous greedy behavior).
 - **Wide pixel modes** keep odd image widths: the doubled image is cropped back to the source width.
+- **C64 reference palettes** (`C64Options.ReferencePalette`, file `ColorTransformCbm64_Palettes.cs`): `Default` (the palette used so far),
+  `Pepto`, `Colodore`, `Vice`, `C64S`, `Ccs64`, `Frodo`, or `Custom` (16 colors in `UserPalette`, in C64 color code order).
+  The base and the enhanced palettes, the text modes and the exports are rebuilt from it. The VIC-II colors are analog: an
+  image made with an emulator matches best with the palette of that emulator (e.g. two PETSCII screens made with VICE:
+  error 270 instead of 1213 with `Default`). The palette values are the commonly published ones and should be checked
+  against the original files of the emulators.
+- **C64 multicolor text**: a cell is a normal character or a multicolor one (pixel pairs: background, two shared colors
+  `$D022` / `$D023`, cell color). The color RAM bit 3 selects multicolor, so every cell color, also of the normal
+  characters, is 0-7: an image drawn in hires text with colors 8-15 gets worse in this mode.
 
 | | | |
 |-:|-|-|
@@ -477,6 +486,7 @@ An export writes **data only**; the programs that show the data are the [viewers
 | `C64.Acme` | ACME `!byte` source |
 | `C64Text.Prg`, `C64Text.Acme` | PETSCII text screen: binary at $C000 for the BASIC viewer, ACME source |
 | `Console.Binary`, `Console.C` | tiles, map and palettes of the tile based consoles (see [Consoles](#consoles-tiles-and-palettes)) |
+| `C64Text.Prg`, `C64Text.Acme` | PETSCII text screen: binary at $C000 for the BASIC viewer (codes, colors, background, the two multicolor colors), ACME source |
 | `Zx.Scr`, `Zx.Tap`, `Zx.Sjasm` | 6912 byte `.scr`; tape with the screen as a CODE block (`LOAD "name" SCREEN$`); sjasmplus source |
 | `Cpc.Scr`, `Cpc.Raw`, `Cpc.Sjasm` | 16 KB screen with AMSDOS header, raw screen, sjasmplus source |
 

@@ -161,6 +161,8 @@ namespace ColourClashNet.Controls
             nudHue.Maximum = 360;
             nudHue.ValueChanged += (s, e) => WrapHueControl();
             CreateComboBox(cbC64VideoMode, Enum.GetNames(typeof(ColorTransformCbm64.C64VideoMode)).ToList());
+            // Custom needs the 16 colors in UserPalette: not offered here
+            CreateComboBox(cbC64Palette, Enum.GetNames(typeof(C64ReferencePalette)).Where(n => n != nameof(C64ReferencePalette.Custom)).ToList());
             CreateComboBox(cbCpcVideoMode, Enum.GetNames(typeof(ColorTransformAmstradCPC.CPCVideoMode)).ToList());
             CreateComboBox(cbAmigaVideoMode, Enum.GetNames(typeof(ColorTransformCbmAmiga.EnumAmigaVideoMode)).ToList());
             CreateComboBox(cbZxPaletteMode, Enum.GetNames(typeof(ColorTransformZxSpectrum.ZxPaletteMode)).ToList());
@@ -697,6 +699,7 @@ namespace ColourClashNet.Controls
                 ColorTransformType.ColorReductionCBM64 => new C64Options
                 {
                     VideoMode = ParseCombo<ColorTransformCbm64.C64VideoMode>(cbC64VideoMode),
+                    ReferencePalette = ParseCombo<C64ReferencePalette>(cbC64Palette),
                     ShowTileBorders = chkShowTileBorders.Checked,
                     TileReduction = new C64Options().TileReduction with { TrainingLoops = trainingLoops },
                 },

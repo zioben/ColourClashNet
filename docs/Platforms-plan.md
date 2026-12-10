@@ -4,6 +4,12 @@ Status: **approved**; work in progress (phase 3 first).
 
 Decisions: start with `TilePalettes` (phase 3); consoles get graphics data only (tiles, maps, palettes), no ROM viewers;
 Apple II: hires, double hires and lores.
+Status: **approved**, work in progress.
+
+Decisions: consoles get graphics data only (tiles, maps, palettes), no ROM viewers; Apple II: hires, double hires and lores.
+
+**Phase 3 (`TilePalettes`) is set aside**: a first version was written (branch `claude/tile-palettes`, kept on GitHub)
+but it did not meet the expectations and is not in master. It will be reconsidered later; the other phases go on.
 
 Platforms requested: Acorn BBC Micro, Acorn Archimedes, Texas Instruments TI-99/4A, Commodore VIC-20,
 Commodore 16 / Plus/4, NEC PC-88 / PC-98, Fujitsu FM Towns, Sharp X68000, Sega Master System, Game Gear, Mega Drive,

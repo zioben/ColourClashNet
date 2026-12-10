@@ -41,6 +41,7 @@ namespace ColourClashNet.Imaging.Text
             Codes = new int[rows, columns];
             Foreground = new int[rows, columns];
             Background = new int[rows, columns];
+            Multicolor = new bool[rows, columns];
         }
 
         /// <summary>Character set of the codes.</summary>
@@ -63,6 +64,21 @@ namespace ColourClashNet.Imaging.Text
 
         /// <summary>Background palette index of every cell [row, column].</summary>
         public int[,] Background { get; }
+
+        /// <summary>
+        /// Commodore multicolor characters, per cell: pixel pairs 00 background, 01 <see cref="MulticolorColor1"/>,
+        /// 10 <see cref="MulticolorColor2"/>, 11 foreground.
+        /// </summary>
+        public bool[,] Multicolor { get; }
+
+        /// <summary>First shared multicolor color ($D022 on the C64), or -1.</summary>
+        public int MulticolorColor1 { get; set; } = -1;
+
+        /// <summary>Second shared multicolor color ($D023 on the C64), or -1.</summary>
+        public int MulticolorColor2 { get; set; } = -1;
+
+        /// <summary>True when the screen uses the multicolor character mode.</summary>
+        public bool HasMulticolor => MulticolorColor1 >= 0 && MulticolorColor2 >= 0;
 
         /// <summary>Background index shared by every cell, or -1 when the cells have their own.</summary>
         public int SharedBackground { get; set; } = -1;
@@ -93,6 +109,13 @@ namespace ColourClashNet.Imaging.Text
                 {
                     int column = Math.Min(Columns - 1, x / gw), gx = x - column * gw;
                     var glyph = CharacterSet.Find(Codes[row, column]);
+                    if (glyph != null && Multicolor[row, column] && HasMulticolor && gx < gw && gy < gh)
+                    {
+                        int px = gx & ~1;
+                        int value = (glyph[px, gy] ? 2 : 0) | (px + 1 < gw && glyph[px + 1, gy] ? 1 : 0);
+                        matrix[y, x] = Palette[value switch { 0 => Background[row, column], 1 => MulticolorColor1, 2 => MulticolorColor2, _ => Foreground[row, column] }];
+                        continue;
+                    }
                     bool on = glyph != null && gx < gw && gy < gh && glyph[gx, gy];
                     matrix[y, x] = Palette[on ? Foreground[row, column] : Background[row, column]];
                 }
@@ -184,20 +207,26 @@ namespace ColourClashNet.Imaging.Text
 
         /// <summary>
         /// C64 screen data: <see cref="Columns"/> x <see cref="Rows"/> screen codes (screen RAM), the same number of
-        /// foreground indexes (color RAM, 0-15 with the C64 palette), then one byte with the background index.
+        /// foreground indexes (color RAM, 0-15 with the C64 palette; bit 3 set for the multicolor characters), then one byte
+        /// with the background index and, in multicolor mode, the two shared multicolor colors.
         /// </summary>
         public byte[] ToC64Screen()
         {
-            var bytes = new byte[Columns * Rows * 2 + 1];
+            var bytes = new byte[Columns * Rows * 2 + (HasMulticolor ? 3 : 1)];
             int n = Columns * Rows;
             for (int row = 0; row < Rows; row++)
                 for (int column = 0; column < Columns; column++)
                 {
                     int i = row * Columns + column;
                     bytes[i] = (byte)Codes[row, column];
-                    bytes[n + i] = (byte)(Foreground[row, column] & 0x0F);
+                    bytes[n + i] = (byte)(Multicolor[row, column] && HasMulticolor ? (Foreground[row, column] & 7) | 8 : Foreground[row, column] & 0x0F);
                 }
-            bytes[^1] = (byte)((SharedBackground >= 0 ? SharedBackground : Background[0, 0]) & 0x0F);
+            bytes[2 * n] = (byte)((SharedBackground >= 0 ? SharedBackground : Background[0, 0]) & 0x0F);
+            if (HasMulticolor)
+            {
+                bytes[2 * n + 1] = (byte)(MulticolorColor1 & 0x0F);
+                bytes[2 * n + 2] = (byte)(MulticolorColor2 & 0x0F);
+            }
             return bytes;
         }
 

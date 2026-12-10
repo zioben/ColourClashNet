@@ -61,7 +61,11 @@ namespace ColourClashNet.Imaging.Text
             LogMan.Debug(sC, sM, $"{characterSet.Name} : {context.Columns}x{context.Rows} cells, {glyphs.Count} glyphs, {palette.Count} colors, {options.ColorMode}, {options.ErrorMetric}");
 
             TextScreen screen;
-            if (options.ColorMode == TextColorMode.SharedBackground && options.AutoBackground)
+            if (context.Multicolor)
+            {
+                screen = ConvertMulticolor(context, token);
+            }
+            else if (options.ColorMode == TextColorMode.SharedBackground && options.AutoBackground)
             {
                 // The background is shared by the whole screen: the most frequent colors are tried, the best total wins
                 screen = null!;
@@ -80,6 +84,43 @@ namespace ColourClashNet.Imaging.Text
             LogMan.Debug(sC, sM, $"{characterSet.Name} : error {screen.Error:f0}{(screen.SharedBackground >= 0 ? $", background {screen.SharedBackground}" : "")}");
             return screen;
         }
+
+        /// <summary>
+        /// Commodore multicolor characters: the background is chosen first (normal characters only), then the two shared
+        /// multicolor colors are tried in pairs among the most frequent colors; the best total wins.
+        /// </summary>
+        static TextScreen ConvertMulticolor(Context context, CancellationToken token)
+        {
+            string sM = nameof(ConvertMulticolor);
+            var options = context.Options;
+            int background = context.FixedBackground;
+            TextScreen? best = null;
+            if (options.AutoBackground)
+            {
+                foreach (var candidate in context.FrequentColors(SharedBackgroundCandidates))
+                {
+                    var screen = context.Run(candidate, token);
+                    if (best == null || screen.Error < best.Error)
+                    {
+                        best = screen;
+                        background = candidate;
+                    }
+                }
+            }
+            var colors = context.FrequentColors(MulticolorCandidates + 1).Where(c => c != background).Take(MulticolorCandidates).ToList();
+            for (int i = 0; i < colors.Count; i++)
+                for (int j = i + 1; j < colors.Count; j++)
+                {
+                    var screen = context.Run(background, token, colors[i], colors[j]);
+                    LogMan.Trace(sC, sM, $"multicolor {colors[i]} {colors[j]} : error {screen.Error:f0}");
+                    if (best == null || screen.Error < best.Error)
+                        best = screen;
+                }
+            return best ?? context.Run(background, token);
+        }
+
+        // Colors tried as the two shared multicolor colors (in pairs)
+        const int MulticolorCandidates = 4;
 
         /// <summary>
         /// Index of the palette color nearest to <paramref name="rgb"/>.
@@ -117,9 +158,14 @@ namespace ColourClashNet.Imaging.Text
             readonly double[]? blurredImage;
             readonly double[][]? blurredGlyphs;
 
+            // Multicolor characters: the pixel indexes of every pair value (00 background, 01 and 10 shared colors, 11 cell color)
+            readonly int[][][]? multicolorClasses;
+
             public int Columns { get; }
             public int Rows { get; }
             public int FixedBackground { get; }
+            public bool Multicolor => multicolorClasses != null;
+            public AsciiArtOptions Options => options;
 
             public Context(ImageData image, CharacterSet characterSet, List<Glyph> glyphs, IReadOnlyList<int> palette, AsciiArtOptions options)
             {
@@ -136,10 +182,27 @@ namespace ColourClashNet.Imaging.Text
                 Columns = (width + gw - 1) / gw;
                 Rows = (height + gh - 1) / gh;
                 int count = options.ForegroundColorCount > 0 ? Math.Min(options.ForegroundColorCount, palette.Count) : palette.Count;
+                if (options.MulticolorCharacters && gw % 2 == 0)
+                {
+                    // Bit 3 of the color RAM selects multicolor: every cell color is 0-7
+                    count = Math.Min(count, 8);
+                    multicolorClasses = glyphs.Select(g =>
+                    {
+                        var classes = Enumerable.Range(0, 4).Select(_ => new List<int>()).ToArray();
+                        for (int y = 0; y < gh; y++)
+                            for (int x = 0; x < gw; x += 2)
+                            {
+                                int value = (g[x, y] ? 2 : 0) | (g[x + 1, y] ? 1 : 0);
+                                classes[value].Add(y * gw + x);
+                                classes[value].Add(y * gw + x + 1);
+                            }
+                        return classes.Select(c => c.ToArray()).ToArray();
+                    }).ToArray();
+                }
                 foregroundAllowed = Enumerable.Range(0, palette.Count).Select(i => i < count).ToArray();
                 fixedForeground = NearestIndex(palette, options.ForegroundColor, options.DistanceMode);
                 FixedBackground = NearestIndex(palette, options.BackgroundColor, options.DistanceMode);
-                if (options.ErrorMetric == TextErrorMetric.Blurred)
+                if (options.ErrorMetric == TextErrorMetric.Blurred && !Multicolor)
                 {
                     blurredImage = BlurImage();
                     blurredGlyphs = glyphs.Select(BlurGlyph).ToArray();
@@ -167,11 +230,17 @@ namespace ColourClashNet.Imaging.Text
             }
 
             /// <summary>
-            /// Converts every cell; <paramref name="sharedBackground"/> >= 0 forces the background of every cell.
+            /// Converts every cell; <paramref name="sharedBackground"/> >= 0 forces the background of every cell;
+            /// with <paramref name="multicolor1"/> and <paramref name="multicolor2"/> >= 0 the cells can also be multicolor characters.
             /// </summary>
-            public TextScreen Run(int sharedBackground, CancellationToken token)
+            public TextScreen Run(int sharedBackground, CancellationToken token, int multicolor1 = -1, int multicolor2 = -1)
             {
-                var screen = new TextScreen(characterSet, palette, Columns, Rows) { SharedBackground = sharedBackground };
+                var screen = new TextScreen(characterSet, palette, Columns, Rows)
+                {
+                    SharedBackground = sharedBackground,
+                    MulticolorColor1 = multicolor1,
+                    MulticolorColor2 = multicolor2,
+                };
                 var errors = new double[Rows];
                 double strength = Math.Clamp(options.ErrorDiffusion, 0, 1);
                 if (strength > 0)
@@ -184,7 +253,7 @@ namespace ColourClashNet.Imaging.Text
                         for (int column = 0; column < Columns; column++)
                         {
                             var offset = new[] { carried[row, column + 1, 0], carried[row, column + 1, 1], carried[row, column + 1, 2] };
-                            var cell = ConvertCell(row, column, sharedBackground, offset, out var residual);
+                            var cell = ConvertCell(row, column, sharedBackground, multicolor1, multicolor2, offset, out var residual);
                             Store(screen, row, column, cell);
                             errors[row] += cell.Error;
                             // Floyd-Steinberg weights on the mean error of the cell
@@ -205,7 +274,7 @@ namespace ColourClashNet.Imaging.Text
                     {
                         for (int column = 0; column < Columns; column++)
                         {
-                            var cell = ConvertCell(row, column, sharedBackground, null, out _);
+                            var cell = ConvertCell(row, column, sharedBackground, multicolor1, multicolor2, null, out _);
                             Store(screen, row, column, cell);
                             errors[row] += cell.Error;
                         }
@@ -215,11 +284,12 @@ namespace ColourClashNet.Imaging.Text
                 return screen;
             }
 
-            static void Store(TextScreen screen, int row, int column, (int Code, int Foreground, int Background, double Error) cell)
+            static void Store(TextScreen screen, int row, int column, (int Code, int Foreground, int Background, double Error, bool Multicolor) cell)
             {
                 screen.Codes[row, column] = cell.Code;
                 screen.Foreground[row, column] = cell.Foreground;
                 screen.Background[row, column] = cell.Background;
+                screen.Multicolor[row, column] = cell.Multicolor;
             }
 
             /// <summary>
@@ -262,23 +332,40 @@ namespace ColourClashNet.Imaging.Text
             /// Chooses the glyph and the colors of a cell.
             /// </summary>
             /// <param name="residual">Mean RGB error of the chosen cell (target minus rendered), for the error diffusion</param>
-            (int Code, int Foreground, int Background, double Error) ConvertCell(int row, int column, int sharedBackground, double[]? offset, out double[] residual)
+            (int Code, int Foreground, int Background, double Error, bool Multicolor) ConvertCell(int row, int column, int sharedBackground,
+                int multicolor1, int multicolor2, double[]? offset, out double[] residual)
             {
                 var colors = CellColors(row, column, offset);
-                var best = options.ErrorMetric == TextErrorMetric.Blurred
-                    ? BestBlurred(row, column, colors, sharedBackground, offset)
-                    : BestPixel(colors, sharedBackground);
-                residual = Residual(colors, best);
-                return (glyphs[best.Glyph].Code, best.Foreground, best.Background, best.Error);
+                (int Glyph, int Foreground, int Background, double Error) best;
+                bool multicolor = false;
+                if (options.ErrorMetric == TextErrorMetric.Blurred && !Multicolor)
+                {
+                    best = BestBlurred(row, column, colors, sharedBackground, offset);
+                }
+                else
+                {
+                    var (distances, totals) = Distances(colors);
+                    best = BestPixel(distances, totals, sharedBackground);
+                    if (Multicolor && multicolor1 >= 0 && multicolor2 >= 0 && sharedBackground >= 0)
+                    {
+                        var candidate = BestMulticolor(distances, sharedBackground, multicolor1, multicolor2);
+                        if (candidate.Error < best.Error - 1e-9)
+                        {
+                            best = candidate;
+                            multicolor = true;
+                        }
+                    }
+                }
+                residual = Residual(colors, best, multicolor, multicolor1, multicolor2);
+                return (glyphs[best.Glyph].Code, best.Foreground, best.Background, best.Error, multicolor);
             }
 
             /// <summary>
-            /// Pixel and luminance metrics: exact search over glyphs and colors.
+            /// Distances pixel x palette color of a cell (<c>distances[p * C + c]</c>) and their totals per color.
             /// </summary>
-            (int Glyph, int Foreground, int Background, double Error) BestPixel(int[] colors, int sharedBackground)
+            (double[] Distances, double[] Totals) Distances(int[] colors)
             {
                 int paletteCount = palette.Count;
-                // distances[p * C + c] and the totals per color
                 var distances = new double[cellPixels * paletteCount];
                 var totals = new double[paletteCount];
                 for (int p = 0; p < cellPixels; p++)
@@ -292,6 +379,54 @@ namespace ColourClashNet.Imaging.Text
                         totals[c] += d;
                     }
                 }
+                return (distances, totals);
+            }
+
+            /// <summary>
+            /// Multicolor characters: pair 00 background, 01 and 10 the shared colors, 11 the best cell color (0-7).
+            /// </summary>
+            (int Glyph, int Foreground, int Background, double Error) BestMulticolor(double[] distances, int background, int multicolor1, int multicolor2)
+            {
+                int paletteCount = palette.Count;
+                var shared = new[] { background, multicolor1, multicolor2 };
+                (int Glyph, int Foreground, int Background, double Error) best = (0, 0, background, double.MaxValue);
+                for (int g = 0; g < glyphs.Count; g++)
+                {
+                    var classes = multicolorClasses![g];
+                    double error = 0;
+                    for (int k = 0; k < 3; k++)
+                        foreach (int p in classes[k])
+                            error += distances[p * paletteCount + shared[k]];
+                    if (error >= best.Error)
+                        continue;
+                    int fg = 0;
+                    double bestOn = double.MaxValue;
+                    for (int c = 0; c < paletteCount; c++)
+                    {
+                        if (!foregroundAllowed[c])
+                            continue;
+                        double on = 0;
+                        foreach (int p in classes[3])
+                            on += distances[p * paletteCount + c];
+                        if (on < bestOn)
+                        {
+                            bestOn = on;
+                            fg = c;
+                        }
+                    }
+                    error += bestOn;
+                    if (error < best.Error - 1e-9)
+                        best = (g, fg, background, error);
+                }
+                return best;
+            }
+
+            /// <summary>
+            /// Pixel and luminance metrics: exact search over glyphs and colors.
+            /// </summary>
+            (int Glyph, int Foreground, int Background, double Error) BestPixel(double[] distances, double[] totals, int sharedBackground)
+            {
+                int paletteCount = palette.Count;
 
                 bool fixedColors = options.ColorMode == TextColorMode.FixedColors;
                 int forcedBackground = fixedColors ? FixedBackground : sharedBackground;
@@ -408,7 +543,7 @@ namespace ColourClashNet.Imaging.Text
             /// <summary>
             /// Mean RGB difference between the cell and its rendering with the chosen glyph and colors.
             /// </summary>
-            double[] Residual(int[] colors, (int Glyph, int Foreground, int Background, double Error) cell)
+            double[] Residual(int[] colors, (int Glyph, int Foreground, int Background, double Error) cell, bool multicolor, int multicolor1, int multicolor2)
             {
                 var sum = new double[3];
                 int count = 0;
@@ -417,7 +552,18 @@ namespace ColourClashNet.Imaging.Text
                 {
                     if (colors[p] < 0)
                         continue;
-                    int rendered = palette[glyph[p % gw, p / gw] ? cell.Foreground : cell.Background];
+                    int index;
+                    if (multicolor)
+                    {
+                        int x = p % gw & ~1, y = p / gw;
+                        int value = (glyph[x, y] ? 2 : 0) | (glyph[x + 1, y] ? 1 : 0);
+                        index = value switch { 0 => cell.Background, 1 => multicolor1, 2 => multicolor2, _ => cell.Foreground };
+                    }
+                    else
+                    {
+                        index = glyph[p % gw, p / gw] ? cell.Foreground : cell.Background;
+                    }
+                    int rendered = palette[index];
                     sum[0] += colors[p].ToR() - rendered.ToR();
                     sum[1] += colors[p].ToG() - rendered.ToG();
                     sum[2] += colors[p].ToB() - rendered.ToB();

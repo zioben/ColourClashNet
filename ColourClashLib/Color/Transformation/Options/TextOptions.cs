@@ -131,6 +131,14 @@ namespace ColourClashNet.Color.Transformation
         public IReadOnlyList<int> ExcludedCodes { get; init; } = Array.Empty<int>();
 
         /// <summary>
+        /// Commodore multicolor characters: a cell is either a normal character (foreground 0-7) or a multicolor one,
+        /// whose pixel pairs show the background (00), two colors shared by the screen (01, 10) or the cell color 0-7 (11).
+        /// Needs <see cref="TextColorMode.SharedBackground"/> and at least 8 palette colors; the blurred metric is used as pixel metric.
+        /// </summary>
+        [Category("Text"), Description("Commodore multicolor characters (shared background, 2 shared colors, cell color 0-7)")]
+        public bool MulticolorCharacters { get; init; }
+
+        /// <summary>
         /// Part (0-1) of the error of every cell spread to the next cells (Floyd-Steinberg weights);
         /// 0 disables it and lets the cells run in parallel.
         /// </summary>
@@ -178,6 +186,10 @@ namespace ColourClashNet.Color.Transformation
                 yield return $"{nameof(ForegroundColorCount)} must not be negative (is {ForegroundColorCount})";
             if (ErrorDiffusion is < 0 or > 1 || double.IsNaN(ErrorDiffusion))
                 yield return $"{nameof(ErrorDiffusion)} must be between 0 and 1 (is {ErrorDiffusion})";
+            if (MulticolorCharacters && ColorMode != TextColorMode.SharedBackground)
+                yield return $"{nameof(MulticolorCharacters)} needs {nameof(ColorMode)} SharedBackground";
+            if (MulticolorCharacters && Palette == TextPalette.Custom && (UserPalette?.Count ?? 0) < 8)
+                yield return $"{nameof(MulticolorCharacters)} needs at least 8 palette colors";
             if (ExcludedCodes == null)
                 yield return $"{nameof(ExcludedCodes)} is missing (use an empty list)";
         }
