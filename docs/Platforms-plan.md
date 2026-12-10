@@ -1,15 +1,9 @@
 # New platforms – analysis and work plan
 
-Status: **approved**; work in progress (phase 3 first).
+Status: **approved**, work in progress; phase 3 done and in master.
 
 Decisions: start with `TilePalettes` (phase 3); consoles get graphics data only (tiles, maps, palettes), no ROM viewers;
 Apple II: hires, double hires and lores.
-Status: **approved**, work in progress.
-
-Decisions: consoles get graphics data only (tiles, maps, palettes), no ROM viewers; Apple II: hires, double hires and lores.
-
-**Phase 3 (`TilePalettes`) is set aside**: a first version was written (branch `claude/tile-palettes`, kept on GitHub)
-but it did not meet the expectations and is not in master. It will be reconsidered later; the other phases go on.
 
 Platforms requested: Acorn BBC Micro, Acorn Archimedes, Texas Instruments TI-99/4A, Commodore VIC-20,
 Commodore 16 / Plus/4, NEC PC-88 / PC-98, Fujitsu FM Towns, Sharp X68000, Sega Master System, Game Gear, Mega Drive,
@@ -137,4 +131,5 @@ New hardware palettes to add: TMS9918, VIC-20, TED (121), NES, Mega Drive levels
   Game Boy, Game Boy Color, PC Engine, Neo Geo and Custom; `TileMap` model; exports `Console.Binary` and `Console.C`;
   tab **Consoles**; examples in `PipelineExamples/Consoles`. Above the tile limit the tiles are grouped with a k-medoids
   in the colors of their palettes (the first version, single linkage on the indexes, left large blocks on the NES).
+  The phase was set aside for a while, then the owner merged it into master (pull request #24): it stays there.
 

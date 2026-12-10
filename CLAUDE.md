@@ -63,4 +63,4 @@ dotnet run --project XUnitTester/XUnitTester.csproj
 - Hardware facts (palettes, file formats, memory layouts) written from memory must be marked "to verify" until
   checked against a reference; prefer files and documents attached by the owner.
 - Machine exports write data only; viewers (assembly for every platform, BASIC for the 8 bit machines) are separate.
-- Set aside: the tile console mode (`TilePalettes`, branch `claude/tile-palettes`), sprites, sprite overlays.
+- Set aside: sprites, sprite overlays. The tile console mode (`TilePalettes`) is in master.
