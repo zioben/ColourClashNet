@@ -1,12 +1,10 @@
-# Build and test on every push and pull request.
+# Build and test on every push to master and to the claude/** branches (a pull request runs on its branch push).
 # Windows runner: the WinForms projects and the test project target net10.0-windows.
 name: CI
 
 on:
   push:
     branches: [ master, "claude/**" ]
-  pull_request:
-    branches: [ master ]
   workflow_dispatch:
 
 permissions:
@@ -86,3 +84,4 @@ jobs:
           name: sample-pipeline-results
           path: ColourClash/PipelineExamples/**/output/
           if-no-files-found: warn
+          retention-days: 7

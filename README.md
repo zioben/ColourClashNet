@@ -572,8 +572,8 @@ of the sources in December 2026: get them as the vasm home page says); ACME: htt
 
 **Continuous integration**: `.github/workflows/ci.yml` builds the solution, builds ACME and, when its release can be
 downloaded, vasm (MSYS2 / MinGW), runs the tests (the assembler tests included), then validates and runs
-every example pipeline with the command line tool, on every push and pull request (Windows runner, .NET 10).
-The images produced by the examples can be downloaded from the run page (artifact `sample-pipeline-results`).
+every example pipeline with the command line tool, on every push to `master` and to the `claude/...` branches (Windows runner, .NET 10).
+The images produced by the examples can be downloaded from the run page (artifact `sample-pipeline-results`, kept 7 days).
 
 The tests do not need external files. Reference pictures made on the real systems, useful to compare the results,
 are in `Images/References/TestImages` (Amstrad CPC modes 0/1/2, CGA, C64 hires/multicolor/FLI/PETSCII,
