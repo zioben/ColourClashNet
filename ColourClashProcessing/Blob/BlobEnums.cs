@@ -18,4 +18,15 @@ namespace ColourClashProcessing.Blob
         /// </summary>
         EightConnected,
     }
+
+    /// <summary>
+    /// Placement of pieces (blobs, parts) in an image made of them.
+    /// </summary>
+    public enum BlobLayout
+    {
+        /// <summary>One below the other, left aligned.</summary>
+        Vertical,
+        /// <summary>Packed on the sheet with the smallest area (MaxRects, no rotation).</summary>
+        Packed,
+    }
 }

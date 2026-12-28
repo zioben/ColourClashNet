@@ -9,6 +9,7 @@ using ColourClashNet.Imaging;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
 using ColourClashProcessing.Blob;
+using ColourClashProcessing.FrameParts;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -923,6 +924,46 @@ namespace ColourClashNet.Controls
         private async void btnBlobRepack_Click(object sender, EventArgs e)
             => await RunBlobAnalysisAsync(chkBlobPacked.Checked);
 
+        // Output of the last blob analysis and the last frame parts decomposition, for Save Blobs
+        ImageData? blobOutput;
+        FramePartsResult? framePartsResult;
+
+        /// <summary>
+        /// Runs the blob analysis again (blobs stacked vertically), splits the frames into shared parts and shows the
+        /// part sheet, stacked or packed as <c>Packed</c> says.
+        /// </summary>
+        private async void btnFrameParts_Click(object sender, EventArgs e)
+        {
+            string sM = nameof(btnFrameParts_Click);
+            await RunBlobAnalysisAsync(false);
+            var stack = blobOutput;
+            if (stack == null)
+            {
+                LogMan.Error(sC, sM, "no blobs to split: check the background colors and the size filters");
+                return;
+            }
+            var background = ColorManager.Pipeline.Background;
+            var options = new FramePartsOptions
+            {
+                Threshold = new ThresholdOptions { BackgroundColors = new[] { background.ReplacementColor } },
+                ConnectionMode = ParseCombo<BlobConnectionModes>(cbBlobConnectionMode),
+                Layout = chkBlobPacked.Checked ? BlobLayout.Packed : BlobLayout.Vertical,
+                BackgroundColor = background.ReplacementColor,
+            };
+            var roiMap = blobManager.RoiMap;
+            var result = await Task.Run(() => FramePartsDecomposer.Process(stack, options, roiMap));
+            if (result == null)
+            {
+                LogMan.Error(sC, sM, "frame parts decomposition failed");
+                return;
+            }
+            framePartsResult = result;
+            var map = result.Map;
+            LogMan.Message(sC, sM, $"{map.Frames.Count} frames from {map.Parts.Count} parts ({map.Parts.Count(p => !p.Residual)} shared) : {map.FramePixels} pixels stored as {map.PartPixels} ({100 * result.StoredRatio:F1}%), error {result.Error}, {result.ProcessingTime:F0} ms");
+            colorManager.InjectOutput(result.PartSheet);
+            RefreshData();
+        }
+
         /// <summary>
         /// Runs the blob analysis with the settings of the R.Eng. tab and shows the blobs stacked vertically or packed
         /// on the smallest sheet.
@@ -950,6 +991,8 @@ namespace ColourClashNet.Controls
                 BackgroundColor = background.ReplacementColor,
             };
             var dataOut = await blobManager.ProcessBlobAsync(colorManager.DataSourceX, packed);
+            blobOutput = dataOut;
+            framePartsResult = null;
             colorManager.InjectOutput(dataOut);
             RefreshData();
         }
@@ -966,6 +1009,12 @@ namespace ColourClashNet.Controls
                     blobManager.BlobAnalysis.ToRoiMap().Save(Path.Combine(path, $"{prefix}Blobs.json"));
                 // ROI map of the stacked or packed output image
                 blobManager.RoiMap?.Save(Path.Combine(path, $"{prefix}Rois.json"));
+                // Part sheet and descriptor of the last frame parts decomposition
+                if (framePartsResult != null)
+                {
+                    ImageTools.SaveImage(framePartsResult.PartSheet, Path.Combine(path, $"{prefix}Parts"), ImageSaveFormat.Png);
+                    (framePartsResult.Map with { Image = $"{prefix}Parts.png" }).Save(Path.Combine(path, $"{prefix}Parts.json"));
+                }
             }
         }
 

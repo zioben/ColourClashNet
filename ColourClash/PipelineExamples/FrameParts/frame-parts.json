@@ -1,0 +1,34 @@
+// Frame parts: the sprites of a sheet are stacked by the Blob step, then split into parts stored once.
+// The part sheet and its descriptor (JSON) are saved; the last steps rebuild the stack from them as a check.
+{
+  "Version": 1,
+  "Name": "Frame parts",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/sprite-sheet.png" },
+    {
+      "$type": "Blob",
+      "Options": {
+        "Threshold": { "BackgroundColors": [ "#FF00FF" ], "Tolerance": 0 },
+        "ConnectionMode": "EightConnected",
+        "MinArea": 16,
+        "BackgroundColor": "#FF00FF"
+      },
+      "Padding": 1
+    },
+    { "$type": "Save", "File": "output/frame-parts-stack.png" },
+    {
+      "$type": "FrameParts",
+      "Options": {
+        "Threshold": { "BackgroundColors": [ "#FF00FF" ], "Tolerance": 0 },
+        "MinPartArea": 16,
+        "MinResidualPart": 256,
+        "Layout": "Packed",
+        "BackgroundColor": "#FF00FF"
+      },
+      "MapFile": "output/frame-parts.json"
+    },
+    { "$type": "Save", "File": "output/frame-parts-sheet.png" },
+    { "$type": "FramePartsRebuild", "MapFile": "output/frame-parts.json" },
+    { "$type": "Save", "File": "output/frame-parts-rebuilt.png" }
+  ]
+}

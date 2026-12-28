@@ -5,6 +5,7 @@ using ColourClashNet.Export.Viewers;
 using ColourClashNet.Imaging.Shapes;
 using ColourClashNet.Imaging.Text;
 using ColourClashProcessing.Blob;
+using ColourClashProcessing.FrameParts;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -113,6 +114,8 @@ namespace ColourClashNet.Pipeline
     [JsonDerivedType(typeof(RoiStep), "Roi")]
     [JsonDerivedType(typeof(TransformStep), "Transform")]
     [JsonDerivedType(typeof(BlobStep), "Blob")]
+    [JsonDerivedType(typeof(FramePartsStep), "FrameParts")]
+    [JsonDerivedType(typeof(FramePartsRebuildStep), "FramePartsRebuild")]
     [JsonDerivedType(typeof(SaveStep), "Save")]
     [JsonDerivedType(typeof(ExportTextStep), "ExportText")]
     [JsonDerivedType(typeof(ExportStep), "Export")]
@@ -301,6 +304,65 @@ namespace ColourClashNet.Pipeline
     }
 
     /// <summary>
+    /// Splits the frames of the current image (the blobs, usually stacked by a <see cref="BlobStep"/>) into parts stored
+    /// once: the image becomes the part sheet, and the descriptor (JSON) says which parts every frame draws.
+    /// </summary>
+    public sealed record FramePartsStep : PipelineStep
+    {
+        /// <summary>
+        /// Settings: background colors and tolerance, minimum part size, residuals, search, part sheet layout.
+        /// </summary>
+        public FramePartsOptions Options { get; init; } = new();
+
+        /// <summary>
+        /// When set, the descriptor is saved in this JSON file (relative to the pipeline file).
+        /// </summary>
+        public string MapFile { get; init; } = string.Empty;
+
+        /// <summary>
+        /// When set, the frames rebuilt from the parts are saved in this image (the check of the decomposition).
+        /// </summary>
+        public string RebuiltFile { get; init; } = string.Empty;
+
+        /// <inheritdoc/>
+        public override string Kind => "FrameParts";
+
+        /// <inheritdoc/>
+        public override IEnumerable<string> Validate()
+        {
+            if (Options == null)
+            {
+                yield return $"{nameof(Options)} are missing";
+                yield break;
+            }
+            foreach (var error in Options.Validate())
+                yield return error;
+        }
+    }
+
+    /// <summary>
+    /// Rebuilds the frames from a part sheet: the current image is the part sheet, <see cref="MapFile"/> its descriptor;
+    /// the image becomes the frames at their places in the image the parts were taken from.
+    /// </summary>
+    public sealed record FramePartsRebuildStep : PipelineStep
+    {
+        /// <summary>
+        /// Descriptor written by a <see cref="FramePartsStep"/> (relative to the pipeline file).
+        /// </summary>
+        public string MapFile { get; init; } = string.Empty;
+
+        /// <inheritdoc/>
+        public override string Kind => "FramePartsRebuild";
+
+        /// <inheritdoc/>
+        public override IEnumerable<string> Validate()
+        {
+            if (string.IsNullOrWhiteSpace(MapFile))
+                yield return $"{nameof(MapFile)} is missing";
+        }
+    }
+
+    /// <summary>
     /// Extracts the sprites (blobs) of a sprite sheet: the current image becomes the blobs stacked vertically or
     /// packed, each blob can also be saved as a separate image, and the ROI maps (JSON) say where every blob is.
     /// </summary>
@@ -371,16 +433,6 @@ namespace ColourClashNet.Pipeline
         }
     }
 
-    /// <summary>
-    /// Placement of the blobs in the image made by a <see cref="BlobStep"/>.
-    /// </summary>
-    public enum BlobLayout
-    {
-        /// <summary>One below the other, left aligned.</summary>
-        Vertical,
-        /// <summary>Packed on the sheet with the smallest area (MaxRects, no rotation).</summary>
-        Packed,
-    }
 
     /// <summary>
     /// Runs a color transformation on the current image; the options record selects the algorithm.
