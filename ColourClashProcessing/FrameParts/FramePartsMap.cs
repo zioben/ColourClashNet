@@ -1,4 +1,4 @@
-using ColourClashNet.Color;
+﻿using ColourClashNet.Color;
 using ColourClashNet.Log;
 using ColourClashProcessing.Blob;
 using System;
@@ -60,6 +60,12 @@ namespace ColourClashProcessing.FrameParts
 
         /// <summary>Opaque pixels of the frame.</summary>
         public int Area { get; init; }
+
+        /// <summary>
+        /// Index of the first frame with the same pixels, or null: a copy is not analysed again and has the same
+        /// placements as that frame.
+        /// </summary>
+        public int? SameAs { get; init; }
 
         /// <summary>Parts to draw, in drawing order.</summary>
         public IReadOnlyList<PartPlacement> Placements { get; init; } = Array.Empty<PartPlacement>();
@@ -150,6 +156,8 @@ namespace ColourClashProcessing.FrameParts
                 var s = frame.Stack;
                 if (s == null || s.X < 0 || s.Y < 0 || s.Right > SourceWidth || s.Bottom > SourceHeight)
                     yield return $"frame {frame.Index} is outside the {SourceWidth}x{SourceHeight} source";
+                if (frame.SameAs is int same && (same < 0 || same >= frame.Index))
+                    yield return $"frame {frame.Index} is a copy of frame {same}, which does not come before it";
                 foreach (var placement in frame.Placements ?? Array.Empty<PartPlacement>())
                     if (!ids.Contains(placement.Part))
                         yield return $"frame {frame.Index} uses the unknown part {placement.Part}";

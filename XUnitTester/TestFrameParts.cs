@@ -1,4 +1,4 @@
-using ColourClashNet.Imaging;
+﻿using ColourClashNet.Imaging;
 using ColourClashNet.Pipeline;
 using ColourClashProcessing.Blob;
 using ColourClashProcessing.FrameParts;
@@ -147,6 +147,30 @@ namespace XUnitTester
             Assert.Equal(4, result.Map.Parts.Count);
             // No band is thinner than MinBandHeight
             Assert.All(result.Map.Parts, p => Assert.True(p.Rect.Height >= options.MinBandHeight));
+        }
+
+        [Theory]
+        [InlineData(FramePartsStrategy.Bands)]
+        [InlineData(FramePartsStrategy.Regions)]
+        public void IdenticalFrames_ReuseTheFirst(FramePartsStrategy strategy)
+        {
+            var a = (Block(20, 16, 61), Block(20, 14, 62));
+            var b = (Block(20, 16, 63), Block(20, 14, 64));
+            var stack = Stack(new List<(int[,], int[,], int, int[,]?)>
+            {
+                (a.Item1, a.Item2, 0, null), (b.Item1, b.Item2, 0, null), (a.Item1, a.Item2, 0, null), (a.Item1, a.Item2, 0, null),
+            });
+            var result = FramePartsDecomposer.Process(stack, options with { Strategy = strategy }, token: TestContext.Current.CancellationToken)!;
+
+            var frames = result.Map.Frames;
+            Assert.Equal(new int?[] { null, null, 0, 0 }, frames.Select(f => f.SameAs).ToArray());
+            // The copies have the placements of the first frame and add no pixels
+            Assert.Equal(frames[0].Placements, frames[2].Placements);
+            Assert.Equal(frames[0].Placements, frames[3].Placements);
+            Assert.Equal(2 * (20 * 16 + 20 * 14), result.Map.PartPixels);
+            Assert.All(result.Map.Parts, p => Assert.Equal(p.Uses, frames.Sum(f => f.Placements.Count(q => q.Part == p.Id))));
+            Assert.Equal(0, result.Error);
+            AssertSameFrames(stack, result.Rebuilt);
         }
 
         [Fact]

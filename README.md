@@ -381,6 +381,9 @@ frames of an image (the blobs, usually stacked by the `Blob` step) and stores ea
 the image (`FramePartsOptions.Threshold`, as in `BlobOptions`); two strategies split them (`Strategy`):
 
 - **`Bands`** (default): every frame becomes a stack of horizontal slices of whole rows.
+  0. identical frames (same size and pixels) are found first: only the first one is analysed, every copy gets its
+     placements and `SameAs` (the index of that frame) in the JSON; on the sheets below 11-81 frames per character
+     are copies;
   1. every row is keyed by its pixels from the first to the last opaque column, so the same row content has the same key
      wherever it is (left alignment);
   2. equal rows of two frames are extended downwards while the rows stay equal with the same horizontal shift: the
@@ -402,14 +405,14 @@ rectangle in the stack and in the original sheet. `FramePartsDecomposer.Rebuild`
 
 | Sheet (16 colors) | Frames | Bands: pixels stored | Bands: parts (shared) | Regions: pixels stored | Regions: parts (shared) |
 |-|-|-|-|-|-|
-| Ryu | 175 | 66.5% | 147 (38) | 61.1% | 386 (114) |
-| Ken | 174 | 63.9% | 137 (44) | 61.1% | 313 (133) |
-| Chun-Li | 188 | 64.2% | 237 (79) | 51.5% | 494 (109) |
-| Guile | 156 | 64.4% | 120 (45) | 60.3% | 288 (100) |
-| Blanka | 169 | 70.1% | 274 (91) | 47.7% | 502 (121) |
-| Vega | 164 | 47.8% | 95 (47) | 44.3% | 209 (80) |
-| Zangief | 177 | 55.0% | 133 (54) | 50.2% | 413 (163) |
-| T. Hawk | 188 | 59.0% | 160 (61) | 53.8% | 701 (195) |
+| Ryu | 175 | 65.8% | 152 (22) | 61.1% | 386 (114) |
+| Ken | 174 | 62.9% | 141 (20) | 61.1% | 313 (133) |
+| Chun-Li | 188 | 62.7% | 244 (65) | 51.5% | 494 (109) |
+| Guile | 156 | 64.0% | 122 (14) | 60.3% | 288 (100) |
+| Blanka | 169 | 68.9% | 281 (86) | 47.7% | 502 (121) |
+| Vega | 164 | 47.3% | 101 (15) | 44.3% | 209 (80) |
+| Zangief | 177 | 53.8% | 140 (28) | 50.2% | 413 (163) |
+| T. Hawk | 188 | 58.7% | 163 (31) | 53.8% | 701 (195) |
 
 Bands (with the default 8 x 8 minimum) take 0.1-0.6 s per sheet and about 200-400 placements; smaller minimums store
 a few percent less with thinner slices; regions save a few percent more with many more, smaller parts
