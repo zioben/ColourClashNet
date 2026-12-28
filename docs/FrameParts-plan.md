@@ -305,4 +305,11 @@ method.
   bands of rows matching the same set of frames, greedy cover without overlaps, residual bands; `MinBandHeight` (4).
   The free regions stay as `Strategy = Regions`. Bands store 48-65% of the pixels with about 300 placements per sheet
   (regions 44-61% with up to 7000); README table. UI: **Frame Parts** button in the R.Eng. tab.
+- **Thin slices**: on the owner's request, `MinBandHeight` (now 8) and `MinBandWidth` (8) set the smallest shared band;
+  a band is also never placed where it would leave a gap thinner than `MinBandHeight` above or below it, so the
+  residual bands are not thin either. UI: **Min H/W** next to **Frame Parts**. Costs a few percent of storage
+  (Blanka 61% to 70%, the others 1-5%).
+- **Identical frames**: on the owner's request, frames with the same size and pixels are analysed once; the copies
+  reuse the placements of the first one (`FrameComposition.SameAs`). Up to 81 copies per sheet; slightly smaller
+  part sheets (Blanka 70.1% to 68.9%, Chun-Li 64.2% to 62.7%) and fewer frames to analyse.
 

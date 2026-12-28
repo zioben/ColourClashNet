@@ -948,6 +948,8 @@ namespace ColourClashNet.Controls
                 Threshold = new ThresholdOptions { BackgroundColors = new[] { background.ReplacementColor } },
                 ConnectionMode = ParseCombo<BlobConnectionModes>(cbBlobConnectionMode),
                 Layout = chkBlobPacked.Checked ? BlobLayout.Packed : BlobLayout.Vertical,
+                MinBandHeight = (int)numPartsMinH.Value,
+                MinBandWidth = (int)numPartsMinW.Value,
                 BackgroundColor = background.ReplacementColor,
             };
             var roiMap = blobManager.RoiMap;

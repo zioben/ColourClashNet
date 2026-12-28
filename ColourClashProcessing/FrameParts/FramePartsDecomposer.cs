@@ -1,4 +1,4 @@
-using ColourClashNet.Imaging;
+﻿using ColourClashNet.Imaging;
 using ColourClashNet.Log;
 using ColourClashProcessing.Blob;
 using System;
@@ -70,6 +70,8 @@ namespace ColourClashProcessing.FrameParts
             public int[] RowRight = Array.Empty<int>();
             public bool[] RowCovered = Array.Empty<bool>();
             public readonly List<(Content Part, int X, int Y)> Placements = new();
+            // First frame with the same pixels: this frame reuses its placements
+            public Frame? SameAs;
         }
 
         /// <summary>The pixels of a part: bounding box, colors and mask.</summary>
@@ -148,6 +150,14 @@ namespace ColourClashProcessing.FrameParts
                 }
                 LogMan.Debug(sC, sM, $"{frames.Count} frames, {frames.Sum(f => (long)f.Area)} pixels");
 
+                // Identical frames: only the first one is analysed, the others reuse its placements
+                var allFrames = frames;
+                frames = FindDuplicates(allFrames);
+                if (frames.Count < allFrames.Count)
+                    LogMan.Debug(sC, sM, $"{allFrames.Count - frames.Count} frames are copies of earlier frames");
+                for (int i = 0; i < frames.Count; i++)
+                    frames[i].Index = i;
+
                 List<Content> shared, residuals;
                 if (options.Strategy == FramePartsStrategy.Bands)
                 {
@@ -177,6 +187,15 @@ namespace ColourClashProcessing.FrameParts
                     }
                     residuals = BuildResiduals(frames, options, token);
                 }
+                for (int i = 0; i < allFrames.Count; i++)
+                    allFrames[i].Index = i;
+                foreach (var f in allFrames.Where(f => f.SameAs != null))
+                    foreach (var p in f.SameAs!.Placements)
+                    {
+                        f.Placements.Add(p);
+                        p.Part.Uses++;
+                    }
+                frames = allFrames;
                 var parts = shared.Concat(residuals).ToList();
                 for (int i = 0; i < parts.Count; i++)
                     parts[i].Id = i + 1;
@@ -255,6 +274,32 @@ namespace ColourClashProcessing.FrameParts
                 frames.Add(f);
             }
             return frames;
+        }
+
+        /// <summary>
+        /// Links every frame to the first earlier frame with the same size and pixels (<see cref="Frame.SameAs"/>).
+        /// </summary>
+        /// <returns>The frames that are not copies, in their order.</returns>
+        static List<Frame> FindDuplicates(List<Frame> frames)
+        {
+            var unique = new List<Frame>(frames.Count);
+            var byHash = new Dictionary<ulong, List<Frame>>();
+            foreach (var f in frames)
+            {
+                ulong h = Hash(f.Pix, 0, f.Pix.Length) ^ ((ulong)f.W << 32 | (uint)f.H);
+                for (int i = 0; i < f.Op.Length; i++)
+                    if (f.Op[i])
+                        h = (h ^ (uint)i) * FnvPrime;
+                if (!byHash.TryGetValue(h, out var list))
+                    byHash[h] = list = new List<Frame>();
+                f.SameAs = list.FirstOrDefault(g => g.W == f.W && g.H == f.H && g.Op.AsSpan().SequenceEqual(f.Op) && g.Pix.AsSpan().SequenceEqual(f.Pix));
+                if (f.SameAs == null)
+                {
+                    list.Add(f);
+                    unique.Add(f);
+                }
+            }
+            return unique;
         }
 
         #endregion
@@ -796,7 +841,7 @@ namespace ColourClashProcessing.FrameParts
             void Candidate(Frame f, int y0, int length)
             {
                 var c = CreateBand(f, y0, length);
-                if (c.Area < options.MinPartArea)
+                if (c.Area < options.MinPartArea || c.W < options.MinBandWidth)
                     return;
                 if (!known.TryGetValue(c.Hash, out var same))
                     known[c.Hash] = same = new List<Content>();
@@ -887,13 +932,22 @@ namespace ColourClashProcessing.FrameParts
             }
         }
 
-        /// <summary>True when none of the rows of the band placed at row <paramref name="y"/> is taken yet.</summary>
-        static bool RowsFree(Content c, Frame f, int y)
+        /// <summary>
+        /// True when none of the rows of the band placed at row <paramref name="y"/> is taken yet, and the free rows it
+        /// leaves above and below are none or at least <paramref name="minRows"/>: no thin slivers between bands.
+        /// </summary>
+        static bool RowsFree(Content c, Frame f, int y, int minRows)
         {
             for (int k = 0; k < c.H; k++)
                 if (f.RowCovered[y + k])
                     return false;
-            return true;
+            int above = 0;
+            for (int k = y - 1; k >= 0 && !f.RowCovered[k]; k--)
+                above++;
+            int below = 0;
+            for (int k = y + c.H; k < f.H && !f.RowCovered[k]; k++)
+                below++;
+            return (above == 0 || above >= minRows) && (below == 0 || below >= minRows);
         }
 
         /// <summary>
@@ -901,7 +955,7 @@ namespace ColourClashProcessing.FrameParts
         /// </summary>
         static List<Content> BandCover(List<Frame> frames, List<Content> candidates, FramePartsOptions options, CancellationToken token)
         {
-            int Gain(Content c) => c.Places.Count(p => RowsFree(c, frames[p.Frame], p.Y)) * c.Area - c.Area;
+            int Gain(Content c) => c.Places.Count(p => RowsFree(c, frames[p.Frame], p.Y, options.MinBandHeight)) * c.Area - c.Area;
             var queue = new PriorityQueue<Content, int>();
             foreach (var c in candidates)
             {
@@ -924,7 +978,7 @@ namespace ColourClashProcessing.FrameParts
                 foreach (var (fi, px, py) in c.Places)
                 {
                     var f = frames[fi];
-                    if (!RowsFree(c, f, py))
+                    if (!RowsFree(c, f, py, options.MinBandHeight))
                         continue;
                     for (int k = 0; k < c.H; k++)
                         f.RowCovered[py + k] = true;
@@ -1026,6 +1080,7 @@ namespace ColourClashProcessing.FrameParts
                     Stack = stack,
                     Original = imageRois?.Rois.FirstOrDefault(r => r.Rect == stack)?.Source,
                     Area = f.Area,
+                    SameAs = f.SameAs?.Index,
                     Placements = f.Placements.Select((p, order) => new PartPlacement(p.Part.Id, p.X, p.Y - f.H, order)).ToList(),
                 };
             }).ToList();

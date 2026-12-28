@@ -21,9 +21,13 @@ namespace ColourClashProcessing.FrameParts
         [Category("Parts"), Description("Horizontal bands (slices) or free regions")]
         public FramePartsStrategy Strategy { get; init; } = FramePartsStrategy.Bands;
 
-        /// <summary>Bands strategy: fewest rows of a shared band.</summary>
-        [Category("Parts"), Description("Fewest rows of a shared band")]
-        public int MinBandHeight { get; init; } = 4;
+        /// <summary>Bands strategy: fewest rows of a band; no band leaves a thinner gap above or below it.</summary>
+        [Category("Parts"), Description("Fewest rows of a band")]
+        public int MinBandHeight { get; init; } = 8;
+
+        /// <summary>Bands strategy: fewest columns of a shared band; narrower bands stay in the residuals.</summary>
+        [Category("Parts"), Description("Fewest columns of a shared band")]
+        public int MinBandWidth { get; init; } = 8;
 
         /// <summary>Foreground / background split of the frames.</summary>
         [Category("Frames"), Description("Foreground / background split of the frames")]
@@ -89,6 +93,8 @@ namespace ColourClashProcessing.FrameParts
                 yield return $"{nameof(Strategy)} {Strategy} is not valid";
             if (MinBandHeight < 1)
                 yield return $"{nameof(MinBandHeight)} must be at least 1 (is {MinBandHeight})";
+            if (MinBandWidth < 1)
+                yield return $"{nameof(MinBandWidth)} must be at least 1 (is {MinBandWidth})";
             if (MinPartArea < 1)
                 yield return $"{nameof(MinPartArea)} must be at least 1 (is {MinPartArea})";
             if (MinResidualPart < 0)
