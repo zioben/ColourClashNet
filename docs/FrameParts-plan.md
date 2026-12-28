@@ -1,6 +1,6 @@
 # Frame parts – work plan
 
-Status: **design**, second draft after the owner's answers (section 10). No code yet.
+Status: **design**, third draft after the owner's answers (sections 11 and 13). No code yet.
 
 ## 1. Goal
 
@@ -29,8 +29,8 @@ The JSON descriptor must allow the way back: from the part sheet and the JSON, e
 | Anchor | the reference point of a frame: its **bottom row** (decision 8), x = left of the bounding box |
 | Part | a rectangle of graphics with a transparency mask, stored once in the part sheet |
 | Placement | `(PartId, X, Y, Order)` relative to the frame anchor; `Order` is the drawing order (parts overlap) |
-| Residual | the pixels of a frame that no shared part covers; stored as one more part used once |
-| Lossy level | `Tolerance`: number of pixels that may differ between a part and a frame where it is placed |
+| Residual | the pixels of a frame that no shared part covers: one part if it has at most `MinResidualPart` pixels, otherwise split into its connected pieces |
+| Lossy level | `MaxFrameError`: number of pixels that may differ between a rebuilt frame and its source (whole frame, decision 15) |
 
 ## 3. The proposed algorithm (owner) and its cost
 
@@ -69,14 +69,37 @@ hashing (2c) bring it down to almost linear.
 - Short runs of one color (outlines, shadows) are equal everywhere and produce huge numbers of false matches:
   runs shorter than `MinRunLength` and keys that occur in too many frames are ignored as candidates.
 - With a lossy level, equal no longer means "same hash": the hash finds the candidates, a pixel compare with early
-  exit after `Tolerance` differences confirms them.
+  exit confirms them within `MaxFrameError`.
+
+### 3.3 Measurements on the owner's sheets
+
+Throwaway Python prototype on the 16 color sheets attached by the owner (magenta background, frames split on the
+background rows): left alignment of whole rows with a hash table, then runs of at least 4 pixels hashed, offset
+voting between frames and a check of the equal pixels at the 40 best offsets of each frame.
+
+| Sheet | Size | Frames | Pixels in rows equal to a row of another frame (owner's step 1-2) | Pixels covered by earlier frames | Stored |
+|-|-|-|-|-|-|
+| Ryu | 88 × 12897 | 175 | 54% | 65% | 35% |
+| Ken | 88 × 12722 | 174 | 58% | 68% | 32% |
+| Chun-Li | 88 × 14112 | 188 | 66% | 70% | 30% |
+| Cammy | 100 × 13675 | 212 | 50% | 64% | 36% |
+| Vega | 120 × 13179 | 164 | 76% | 70% | 30% |
+
+- Whole row hashing (owner's algorithm with 2c): about 25 ms per sheet. All pairs of rows (2a) would be 7 to
+  10 · 10⁹ comparisons on these sheets, so the hash table is needed.
+- Voting and check: under 0.5 s per sheet in Python. "Stored" is an estimate: placements are not counted and the
+  covered pixels are not yet split into parts of at least `MinPartArea`.
+- Some sheets (Guile, Blanka, Sagat...) have no background row between the frames; the owner checked that their
+  frames are still separate blobs, so frames are found by blob detection, not by background rows.
 
 ## 4. Refined algorithm (proposal)
 
 It keeps the owner's idea (normalized rows, chains of identical pixels, check on the images) and makes it linear:
 
-1. **Frames**: find the frames in the stack (blob detection again on the stack, or the rows of background between
-   them); record each frame rectangle, its original blob id, its anchor.
+1. **Frames**: read the frame rectangles from the ROI JSON of the stack (section 7) or, without it, find them by
+   blob detection on the stack with the same threshold and tolerance of `BlobOptions` (decision 12); record each
+   frame rectangle, its original blob id, its anchor. The input is in palette mode, at most 256 colors (decision 11),
+   so a pixel is its palette index and equal means equal index.
 2. **Runs**: extract the runs of every row with their colors (existing `Shape` / `RunLength`); each run is
    normalized to x = 0 (owner's step 1, per run) and hashed. Long runs are also indexed by windows of fixed
    length `L` (rolling hash), so a run partly covered by another part can still match.
@@ -86,12 +109,13 @@ It keeps the owner's idea (normalized rows, chains of identical pixels, check on
    the same offset on consecutive rows: the peaks are the candidate parts.
 5. **Regions**: the matching pixels of one peak are joined into connected regions (`BlobBuilder` union-find,
    already in the code); a region below `MinPartArea` is dropped.
-6. **Check**: every region is compared pixel by pixel on the real frames, within `Tolerance` pixels (owner's
-   step 3). A region found between A and B is also tried on the other frames that voted the same key.
+6. **Check**: every region is compared pixel by pixel on the real frames (owner's step 3); with a lossy level a
+   region may be accepted with some different pixels as long as every frame stays within `MaxFrameError`. A region found between A and B is also tried on the other frames that voted the same key.
 7. **Selection**: greedy cover: the part that saves the most pixels (area × (uses − 1)) is taken first, its pixels
    are marked covered in every frame that uses it, the gains of the others are updated; repeat until no part saves
    at least `MinPartArea` pixels. Parts may overlap (decision 4): a later placement draws over an earlier one.
-8. **Residual**: the uncovered pixels of each frame become its residual part.
+8. **Residual**: the uncovered pixels of each frame become one residual part when they are at most
+   `MinResidualPart`, otherwise one part per connected piece (decision 14).
 9. **Rebuild check**: every frame is drawn again from its placements and compared with the source; the report
    lists each frame with the number of different pixels (0 when lossless).
 
@@ -103,7 +127,7 @@ frequent keys), `O(P log P + area)` for the selection with `P` candidates. Exact
 
 | Type | Content |
 |-|-|
-| `FramePartsOptions` | immutable record, JSON serializable: background color(s), `Tolerance` (pixels), `MinRunLength`, `MinPartArea`, `MaxKeyFrequency`, `WindowLength`, part sheet padding |
+| `FramePartsOptions` | immutable record, JSON serializable: `Threshold` (the `ThresholdOptions` of `BlobOptions`), `MaxFrameError` (pixels, 0 = lossless), `MinPartArea` (16), `MinResidualPart`, `MinRunLength`, `MaxKeyFrequency`, `WindowLength`, part sheet layout (vertical stack or packed, section 7) |
 | `SourceFrame` | index in the stack, rectangle in the stack, original blob id and rectangle in the original image, anchor |
 | `FramePart` | id, rectangle in the part sheet, width, height, mask, number of uses |
 | `PartPlacement` | readonly record struct `(PartId, X, Y, Order)`, relative to the frame anchor |
@@ -134,7 +158,42 @@ frequent keys), `O(P log P + area)` for the selection with `P` candidates. Exact
 `Original` keeps the way back to the blob in the source image; `Y` of a placement is negative because the anchor is
 the bottom row.
 
-## 7. Integration
+## 7. Packing and ROI JSON (decisions 16, 17, 18)
+
+These pieces are independent of the decomposition and useful on their own, so they come first (phase 0).
+
+**ROI JSON.** Every image made of pieces gets a JSON with the rectangle of each piece:
+
+```json
+{
+  "Version": 1,
+  "Image": "ryu_stack.png", "Width": 88, "Height": 12897,
+  "Source": "ryu.png", "BackgroundColor": "#FF00FF",
+  "Rois": [ { "Id": 1, "BlobId": 12, "X": 1, "Y": 1, "Width": 48, "Height": 52,
+              "Source": { "X": 310, "Y": 96, "Width": 48, "Height": 52 }, "Area": 1712 } ]
+}
+```
+
+- **Blob analysis** (decision 18): `Blob` can write the ROI JSON of the blobs it kept (id, bounding box in the
+  source, area); `ReshapeVertical` and the packer add the rectangle of each blob in the image they build. The
+  `Blob` pipeline step gets an option `RoiFile`.
+- **Frame parts**: the part sheet has its ROI JSON too; the frame JSON of section 6 refers to the part ids.
+
+**Packing on minimum surface** (decision 17): a new `BlobTools.PackImages` (it implements the missing
+`RepackImages`) places the bobs in the smallest image:
+
+- MaxRects with "best short side fit", pieces sorted by height then width, no rotation (sprites have a fixed
+  orientation);
+- the sheet width is tried from the widest bob up to about twice the square root of the total area, in steps of
+  `WidthAlign`; the result with the least area wins (ties: the most square);
+- options: `Padding` between bobs, `WidthAlign` (1 by default; 8 or 16 later for the platforms), `MaxWidth`;
+- cost `O(n²)` per tried width with `n` bobs: a few hundred bobs take milliseconds;
+- output: the packed image plus its ROI JSON, from which every bob is cut back out.
+
+The parts of the frame parts stage are stacked vertically like the bobs (decision 16), or packed with the same
+method.
+
+## 8. Integration
 
 - Pipeline step `FrameParts` after `Blob`: the current image (the stack) becomes the part sheet; `ExportFolder` /
   `ExportPrefix` for the JSON, the rebuilt frames and the report. A second step `FramePartsRebuild` reads a JSON and
@@ -142,23 +201,25 @@ the bottom row.
 - Example pipeline in `ColourClash/PipelineExamples/FrameParts` on a small sheet, so the CI runs it.
 - UI later: frames on the left, parts colored by id, rebuilt frame and difference.
 
-## 8. Tests
+## 9. Tests
 
 - synthetic frames built in code from known parts (two torsos, four leg poses, overlap): the parts must be found and
   all frames rebuilt exactly;
 - a part moved by a few pixels between frames: found with the same id and a different placement;
 - an arm sticking out on the left of some rows (case of section 3.2): the common part must still be found;
-- lossy level: two parts that differ by 2 pixels are merged with `Tolerance = 2`, kept apart with 0;
+- lossy level: two parts that differ by 2 pixels are merged with `MaxFrameError = 2`, kept apart with 0;
 - round trip: JSON → stack equal to the input.
 
-## 9. Phases
+## 10. Phases
 
+0. ROI JSON for the blob analysis and the vertical stack, `PackImages` on minimum surface with its ROI JSON, pipeline
+   options and examples, tests (pack, cut back out, compare).
 1. Frames in the stack, runs and hashing, voting, regions, check, greedy cover, residuals, rebuild check, JSON,
    part sheet (vertical stack), pipeline steps and example, tests.
 2. Lossy level beyond exact matches, packed part sheet (also the missing `BlobTools.RepackImages`), UI tab.
 3. Later stages: animations from the JSON, flips, platform cost models and data, pre-shift.
 
-## 10. Owner's answers (first round)
+## 11. Owner's answers (first round)
 
 1. Still design; the example is a walk but the same applies to spaceships, cars and so on.
 2. Input: the extracted blobs stacked vertically (`BlobTools.ReshapeVertical`).
@@ -171,7 +232,7 @@ the bottom row.
 9. No pre-shift for now.
 10. JSON descriptor; it must allow the way back from the JSON to the original blob.
 
-## 11. Open questions (second round)
+## 12. Open questions (second round, answered)
 
 11. The attached sheets arrived resampled (8000 rows high, 50 000 to 77 000 colors, blurred edges, no clean
     background rows between the frames): can you put the originals in the repository (for example
@@ -185,3 +246,23 @@ the bottom row.
 15. Lossy level: is the tolerance counted per placement (pixels wrong where one part is drawn) or per whole frame?
     Proposal: per frame, which is what you see.
 16. Part sheet: vertical stack like the input for phase 1, packed later: fine?
+
+## 13. Owner's answers (second round)
+
+11. Images arrive already reduced, in palette mode, at most 256 colors.
+12. Keep the threshold with tolerance of `BlobOptions`.
+13. `MinPartArea` 16 pixels, as a parameter.
+14. Residual in one part if at most `MinResidualPart` pixels, otherwise split.
+15. Lossy level on the whole frame.
+16. Parts stacked vertically, like the bobs.
+17. A method to pack the bobs on the minimum surface, with a JSON of the ROI coordinates.
+18. The ROI JSON is useful for the blob analysis too.
+
+## 14. Open questions (third round)
+
+19. Frames made of separate pieces (a projectile, a detached hand, a shadow) become several blobs. Should the blob
+    analysis merge blobs whose boxes are closer than `MergeDistance` pixels, or is one blob per frame always true on
+    your sheets?
+20. ROI JSON of the blob analysis: written only when `RoiFile` is set, or always next to the exported blobs?
+21. `MinResidualPart`: proposal 64 pixels by default.
+22. Can I start the implementation with phase 0 (ROI JSON and packing), which is small and independent?
