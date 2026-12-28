@@ -951,6 +951,9 @@ namespace ColourClashNet.Controls
                 var path = Path.GetDirectoryName(saveFileDialogBlobs.FileName);
                 var prefix = Path.GetFileNameWithoutExtension(saveFileDialogBlobs.FileName);
                 BlobTools.ExportImages(blobManager.BlobAnalysis, path, prefix);
+                // ROI map of the blobs in the source image, next to the images
+                if (blobManager.BlobAnalysis?.Valid == true)
+                    blobManager.BlobAnalysis.ToRoiMap().Save(Path.Combine(path, $"{prefix}Blobs.json"));
             }
         }
 

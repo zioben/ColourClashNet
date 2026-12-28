@@ -1,0 +1,25 @@
+// Sprite extraction with the sprites packed on the smallest sheet:
+// every sprite is saved as PNG, with the ROI maps of the source (spriteBlobs.json) and of the sheet (spriteRois.json),
+// so every sprite can be cut out of the sheet and traced back to the source.
+{
+  "Version": 1,
+  "Name": "Pack sprites",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/sprite-sheet.png" },
+    {
+      "$type": "Blob",
+      "Options": {
+        "Threshold": { "BackgroundColors": [ "#FF00FF" ], "Tolerance": 0 },
+        "ConnectionMode": "EightConnected",
+        "MinArea": 16,
+        "BackgroundColor": "#FF00FF"
+      },
+      "Padding": 1,
+      "Layout": "Packed",
+      "ExportFolder": "output/sprites-packed",
+      "ExportPrefix": "sprite",
+      "RoiFile": "output/sprites-packed.json"
+    },
+    { "$type": "Save", "File": "output/sprites-packed.png" }
+  ]
+}

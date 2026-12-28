@@ -290,6 +290,28 @@ namespace ColourClashProcessing.Blob
         }
 
         /// <summary>
+        /// Describes the kept blobs as regions of the source image: bounding box, id and area.
+        /// </summary>
+        /// <exception cref="InvalidOperationException"><see cref="Process"/> has not been called.</exception>
+        public RoiMap ToRoiMap()
+        {
+            if (!Valid)
+                throw new InvalidOperationException("Blob ROIs are not available. Call Process() first.");
+            var rois = BlobList.Select((b, i) =>
+            {
+                var rect = new RoiRect(b.XMin, b.YMin, b.Width, b.Height);
+                return new RoiEntry { Id = i + 1, BlobId = b.BlobId, Rect = rect, Source = rect, Area = b.Area };
+            }).ToList();
+            return new RoiMap
+            {
+                Width = ImageSource.Width,
+                Height = ImageSource.Height,
+                BackgroundColor = Options.BackgroundColor,
+                Rois = rois,
+            };
+        }
+
+        /// <summary>
         /// Enumerates the blob images; each image is named after its blob id.
         /// </summary>
         IEnumerable<ImageData> ToEnumerable()

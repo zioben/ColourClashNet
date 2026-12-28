@@ -335,8 +335,23 @@ The foreground and background errors are independent, so the search is exact and
 3. runs are grouped into blobs by run based connected component labeling (union-find, 4 or 8 connectivity);
 4. blobs are filtered by size.
 
-Each blob can be cut from the source image with a cookie-cut mask, exported as a separate image (`BlobTools.ExportImages`)
-or stacked into a single image (`BlobTools.ReshapeVertical`).
+Each blob can be cut from the source image with a cookie-cut mask, exported as a separate image (`BlobTools.ExportImages`),
+stacked into a single image (`BlobTools.ReshapeVertical`) or packed on the sheet with the smallest area
+(`BlobTools.PackImages`: MaxRects with the bottom-left rule, no rotation, several sheet widths tried; `PackOptions` sets the
+padding, a width multiple and a maximum width). On the 16 color fighter sheets used for the tests a packed sheet is about
+90% full and half the area of the vertical stack, and takes about 0.1 s for 175 frames.
+
+**ROI maps.** A `RoiMap` (JSON) says where every blob is: `Blob.ToRoiMap()` gives the blobs of the source image
+(rectangle, id, area); stacking and packing give the rectangle of every blob in the new image together with its rectangle
+in the source, so every blob can be cut back out (`RoiMap.Cut`) and traced to the original sheet.
+
+```json
+{
+  "Version": 1, "Image": "", "Width": 63, "Height": 120, "Source": "sheet.png", "BackgroundColor": "#FF00FF",
+  "Rois": [ { "Id": 1, "BlobId": 1, "Rect": { "X": 1, "Y": 99, "Width": 30, "Height": 20 },
+              "Source": { "X": 5, "Y": 5, "Width": 30, "Height": 20 }, "Area": 600 } ]
+}
+```
 
 The detector is configured, like the transformations, with immutable records:
 ```csharp
@@ -363,7 +378,7 @@ A pipeline is a JSON file with an ordered list of steps; each step works on the 
 | `Resize` | `Width`, `Height` (0 keeps the aspect ratio), `Mode` (`Nearest`, `Average`) | resizes the image |
 | `Roi` | `Shape` (`Rectangle`, `Ellipse`, `Polygon`), `X`, `Y`, `Width`, `Height` or `Points`, `OutsideColor` | keeps a region of interest; outside pixels take `OutsideColor` (a rectangle keeps every pixel) |
 | `Transform` | `Options`: any transformation options record (`$type` = `Clustering`, `C64`, `ZxSpectrum`, `Amiga` ...) | runs a transformation |
-| `Blob` | `Options` (background colors, tolerance, connectivity, size filters), `Padding`, `ExportFolder`, `ExportPrefix` | extracts the sprites: the image becomes the sprites stacked, optionally each one saved as PNG |
+| `Blob` | `Options` (background colors, tolerance, connectivity, size filters), `Padding`, `Layout` (`Vertical`, `Packed`), `WidthAlign`, `MaxWidth`, `ExportFolder`, `ExportPrefix`, `RoiFile` | extracts the sprites: the image becomes the sprites stacked or packed; with `ExportFolder` each sprite is saved as PNG together with `{prefix}Blobs.json` (ROI map of the source) and `{prefix}Rois.json` (ROI map of the output image); `RoiFile` saves the latter anywhere |
 | `Save` | `File`, `Format` (`Auto`, `Png`, `Bmp`, `Jpg`, `IndexedBmp`), `Quality` | saves the current image |
 | `ExportText` | `File`, `Format` (`Auto`, `Text`, `Ansi`, `C64Screen`) | writes the text screen of the last text transformation (AsciiArt, C64 text modes) |
 | `Export` | `Format` (see `formats`), `File`, `Options` | writes the result in a machine or source code format (see [Export](#export)) |

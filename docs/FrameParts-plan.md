@@ -1,6 +1,6 @@
 # Frame parts – work plan
 
-Status: **design**, third draft after the owner's answers (sections 11 and 13). No code yet.
+Status: **phase 0 implemented** (ROI maps and packing, see the progress notes at the end); phases 1-3 still design.
 
 ## 1. Goal
 
@@ -182,10 +182,11 @@ These pieces are independent of the decomposition and useful on their own, so th
 **Packing on minimum surface** (decision 17): a new `BlobTools.PackImages` (it implements the missing
 `RepackImages`) places the bobs in the smallest image:
 
-- MaxRects with "best short side fit", pieces sorted by height then width, no rotation (sprites have a fixed
+- MaxRects with the bottom-left rule, pieces sorted by height then width, no rotation (sprites have a fixed
   orientation);
-- the sheet width is tried from the widest bob up to about twice the square root of the total area, in steps of
-  `WidthAlign`; the result with the least area wins (ties: the most square);
+- the sheet width is searched from the widest bob up to about twice the square root of the total area, 32 widths
+  in a coarse pass and 32 around the best one in a fine pass; the result with the least area wins (ties: the most
+  square);
 - options: `Padding` between bobs, `WidthAlign` (1 by default; 8 or 16 later for the platforms), `MaxWidth`;
 - cost `O(n²)` per tried width with `n` bobs: a few hundred bobs take milliseconds;
 - output: the packed image plus its ROI JSON, from which every bob is cut back out.
@@ -266,3 +267,20 @@ method.
 20. ROI JSON of the blob analysis: written only when `RoiFile` is set, or always next to the exported blobs?
 21. `MinResidualPart`: proposal 64 pixels by default.
 22. Can I start the implementation with phase 0 (ROI JSON and packing), which is small and independent?
+
+## 15. Owner's answers (third round)
+
+19. Do not merge near blobs: one blob is one piece.
+20. The ROI JSON of the blob analysis is always written next to the exported blobs.
+21. `MinResidualPart` 256 pixels by default.
+22. Implement phase 0.
+
+## Progress
+
+- **Phase 0 done**: `RoiMap` / `RoiEntry` / `RoiRect` (JSON, `Cut`, `Validate`), `Blob.ToRoiMap()`,
+  `ReshapeVertical(..., out RoiMap)`, `RectanglePacker` with `PackOptions` (`Padding`, `WidthAlign`, `MaxWidth`),
+  `BlobTools.PackImages` and `RepackImages` (sheet plus `{prefix}Pack.json`); `Blob` step options `Layout`
+  (`Vertical`, `Packed`), `WidthAlign`, `MaxWidth`, `RoiFile`, and with `ExportFolder` the files `{prefix}Blobs.json`
+  and `{prefix}Rois.json`; the UI writes `{prefix}Blobs.json` next to the saved frames; example
+  `PipelineExamples/Blob/pack-sprites.json`; tests `TestBlobPack`. On four of the owner's sheets (164-188 frames) the
+  packed sheet is 87-90% full, 48-64% of the vertical stack area, in 0.1-0.16 s.

@@ -1,4 +1,4 @@
-using ColourClashNet.Color.Transformation;
+﻿using ColourClashNet.Color.Transformation;
 using ColourClashNet.Export;
 using ColourClashNet.Export.Viewers;
 using ColourClashNet.Imaging;
@@ -260,18 +260,33 @@ namespace ColourClashNet.Pipeline
                             return (null, detection.Message, double.NaN);
                         if (blob.BlobList.Count == 0)
                             return (null, "no blobs found: check the background colors and the size filters", double.NaN);
+                        RoiMap? roiMap;
+                        var placed = blobStep.Layout == BlobLayout.Packed
+                            ? BlobTools.PackImages(blob, new PackOptions { Padding = blobStep.Padding, WidthAlign = blobStep.WidthAlign, MaxWidth = blobStep.MaxWidth }, out roiMap)
+                            : BlobTools.ReshapeVertical(blob, 0, blobStep.Padding, blobStep.Padding, 0, blobStep.Padding, out roiMap);
+                        if (placed == null || roiMap == null)
+                            return (null, blobStep.Layout == BlobLayout.Packed ? "cannot pack the blobs" : "cannot stack the blobs", double.NaN);
+                        roiMap = roiMap with { Source = lastSource };
                         string exported = string.Empty;
                         if (!string.IsNullOrWhiteSpace(blobStep.ExportFolder))
                         {
                             var folder = ResolvePath(blobStep.ExportFolder);
                             if (!BlobTools.ExportImages(blob, folder, blobStep.ExportPrefix))
                                 return (null, $"cannot export the blobs to {folder}", double.NaN);
+                            // Blob analysis (regions of the source) and output image (regions of the stack or sheet)
+                            if (!(blob.ToRoiMap() with { Image = lastSource, Source = lastSource }).Save(Path.Combine(folder, $"{blobStep.ExportPrefix}Blobs.json"))
+                                || !roiMap.Save(Path.Combine(folder, $"{blobStep.ExportPrefix}Rois.json")))
+                                return (null, $"cannot save the ROI maps to {folder}", double.NaN);
                             exported = $", exported to {folder}";
                         }
-                        var stacked = BlobTools.ReshapeVertical(blob, 0, blobStep.Padding, blobStep.Padding, 0, blobStep.Padding);
-                        return stacked == null
-                            ? (null, "cannot stack the blobs", double.NaN)
-                            : (stacked, $"{blob.BlobList.Count} blobs{exported}", double.NaN);
+                        if (!string.IsNullOrWhiteSpace(blobStep.RoiFile))
+                        {
+                            var roiPath = ResolvePath(blobStep.RoiFile);
+                            if (!roiMap.Save(roiPath))
+                                return (null, $"cannot save the ROI map to {roiPath}", double.NaN);
+                            exported += $", ROI map {roiPath}";
+                        }
+                        return (placed, $"{blob.BlobList.Count} blobs {blobStep.Layout.ToString().ToLowerInvariant()} in {placed.Width}x{placed.Height}{exported}", double.NaN);
                     }
                 case TransformStep transformStep:
                     {
