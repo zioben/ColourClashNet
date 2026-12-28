@@ -372,6 +372,37 @@ var result = blob.Process(spriteSheet);
 blob.Options = blob.Options with { MinArea = 20 };
 ```
 
+### Frame parts
+Sprite sheets ripped from games hold every frame as a full picture, while the games drew many frames from shared
+pieces (a torso over different legs). `ColourClashProcessing.FrameParts.FramePartsDecomposer` finds those pieces in the
+frames of an image (the blobs, usually stacked by the `Blob` step) and stores each one once:
+
+1. the frames are the blobs of the image (`FramePartsOptions.Threshold`, as in `BlobOptions`);
+2. windows of pixels of every row are hashed; equal windows in two frames vote for the offset between the frames;
+3. at the best offsets of every frame, the pixels equal to another frame, and the pixels that match the same set of
+   frames, form the candidate parts; every candidate is then searched in all the frames;
+4. a greedy cover takes first the part that saves the most pixels (parts may overlap), in a few passes;
+5. the pixels no shared part covers become residual parts: one part up to `MinResidualPart` pixels (256), otherwise one
+   per connected piece; parts smaller than `MinPartArea` (16) are not shared;
+6. the parts are stacked or packed in the part sheet, and every frame is rebuilt from it and checked (lossless).
+
+The result is the part sheet plus a `FramePartsMap` (JSON): the rectangle of every part in the sheet and, for every
+frame, the parts to draw with their position from the frame anchor (left column, row below the bottom row) and the
+frame rectangle in the stack and in the original sheet. `FramePartsDecomposer.Rebuild` draws the frames back.
+
+| Sheet (16 colors) | Frames | Pixels stored | Parts (shared) | Time |
+|-|-|-|-|-|
+| Ryu | 175 | 61.1% | 386 (114) | 0.3 s |
+| Ken | 174 | 61.1% | 313 (133) | 0.3 s |
+| Chun-Li | 188 | 51.5% | 494 (109) | 0.7 s |
+| Guile | 156 | 60.3% | 288 (100) | 0.4 s |
+| Blanka | 169 | 47.7% | 502 (121) | 1.3 s |
+| Vega | 164 | 44.3% | 209 (80) | 0.6 s |
+| Zangief | 177 | 50.2% | 413 (163) | 1.2 s |
+| T. Hawk | 188 | 53.8% | 701 (195) | 1.5 s |
+
+The placements are not counted in "pixels stored"; every frame is rebuilt exactly. See `docs/FrameParts-plan.md`.
+
 ### Pipelines
 A pipeline is a JSON file with an ordered list of steps; each step works on the image produced by the previous one.
 
@@ -383,6 +414,8 @@ A pipeline is a JSON file with an ordered list of steps; each step works on the 
 | `Roi` | `Shape` (`Rectangle`, `Ellipse`, `Polygon`), `X`, `Y`, `Width`, `Height` or `Points`, `OutsideColor` | keeps a region of interest; outside pixels take `OutsideColor` (a rectangle keeps every pixel) |
 | `Transform` | `Options`: any transformation options record (`$type` = `Clustering`, `C64`, `ZxSpectrum`, `Amiga` ...) | runs a transformation |
 | `Blob` | `Options` (background colors, tolerance, connectivity, size filters), `Padding`, `Layout` (`Vertical`, `Packed`), `WidthAlign`, `MaxWidth`, `ExportFolder`, `ExportPrefix`, `RoiFile` | extracts the sprites: the image becomes the sprites stacked or packed; with `ExportFolder` each sprite is saved as PNG together with `{prefix}Blobs.json` (ROI map of the source) and `{prefix}Rois.json` (ROI map of the output image); `RoiFile` saves the latter anywhere |
+| `FrameParts` | `Options` (`Threshold`, `MinPartArea`, `MinResidualPart`, `Passes`, `Layout`, `Padding`, `BackgroundColor` ...), `MapFile`, `RebuiltFile` | splits the frames of the image (usually after `Blob`) into shared parts: the image becomes the part sheet; `MapFile` saves the descriptor, with the original rectangle of every frame when the previous step was `Blob` |
+| `FramePartsRebuild` | `MapFile` | the image is a part sheet: rebuilds the frames described by `MapFile` |
 | `Save` | `File`, `Format` (`Auto`, `Png`, `Bmp`, `Jpg`, `IndexedBmp`), `Quality` | saves the current image |
 | `ExportText` | `File`, `Format` (`Auto`, `Text`, `Ansi`, `C64Screen`) | writes the text screen of the last text transformation (AsciiArt, C64 text modes) |
 | `Export` | `Format` (see `formats`), `File`, `Options` | writes the result in a machine or source code format (see [Export](#export)) |

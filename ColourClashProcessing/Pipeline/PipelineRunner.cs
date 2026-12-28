@@ -5,6 +5,7 @@ using ColourClashNet.Imaging;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
 using ColourClashProcessing.Blob;
+using ColourClashProcessing.FrameParts;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -198,6 +199,9 @@ namespace ColourClashNet.Pipeline
         // Text screen of the last transformation that produced one, for the ExportText steps
         TextScreen? lastScreen;
 
+        // ROI map of the image made by the last Blob step, for the FrameParts steps
+        RoiMap? lastRoiMap;
+
         // Options and machine data of the last transformation, for the Export steps (cleared when another step changes the image)
         TransformOptions? lastOptions;
         IReadOnlyList<object>? lastData;
@@ -210,11 +214,14 @@ namespace ColourClashNet.Pipeline
         (ImageData? image, string message, double error) RunStep(PipelineStep step, ImageData? image, CancellationToken token)
         {
             // A step that changes the image makes the machine data of the last transformation obsolete
-            if (step is LoadStep or CropStep or ResizeStep or RoiStep or BlobStep)
+            if (step is LoadStep or CropStep or ResizeStep or RoiStep or BlobStep or FramePartsStep or FramePartsRebuildStep)
             {
                 lastOptions = null;
                 lastData = null;
             }
+            // The ROI map of the blobs is valid only for the image the Blob step made
+            if (step is LoadStep or CropStep or ResizeStep or RoiStep or TransformStep or FramePartsRebuildStep)
+                lastRoiMap = null;
             if (step is LoadStep load)
             {
                 var path = ResolvePath(load.File);
@@ -267,6 +274,7 @@ namespace ColourClashNet.Pipeline
                         if (placed == null || roiMap == null)
                             return (null, blobStep.Layout == BlobLayout.Packed ? "cannot pack the blobs" : "cannot stack the blobs", double.NaN);
                         roiMap = roiMap with { Source = lastSource };
+                        lastRoiMap = roiMap;
                         string exported = string.Empty;
                         if (!string.IsNullOrWhiteSpace(blobStep.ExportFolder))
                         {
@@ -287,6 +295,45 @@ namespace ColourClashNet.Pipeline
                             exported += $", ROI map {roiPath}";
                         }
                         return (placed, $"{blob.BlobList.Count} blobs {blobStep.Layout.ToString().ToLowerInvariant()} in {placed.Width}x{placed.Height}{exported}", double.NaN);
+                    }
+                case FramePartsStep partsStep:
+                    {
+                        var parts = FramePartsDecomposer.Process(image, partsStep.Options, lastRoiMap, token);
+                        lastRoiMap = null;
+                        token.ThrowIfCancellationRequested();
+                        if (parts == null)
+                            return (null, "frame parts decomposition failed: check the background colors", double.NaN);
+                        var map = parts.Map with { Source = lastSource };
+                        string written = string.Empty;
+                        if (!string.IsNullOrWhiteSpace(partsStep.MapFile))
+                        {
+                            var mapPath = ResolvePath(partsStep.MapFile);
+                            if (!map.Save(mapPath))
+                                return (null, $"cannot save the frame parts map to {mapPath}", double.NaN);
+                            written += $", map {mapPath}";
+                        }
+                        if (!string.IsNullOrWhiteSpace(partsStep.RebuiltFile))
+                        {
+                            var rebuiltPath = ResolvePath(partsStep.RebuiltFile);
+                            var directory = Path.GetDirectoryName(Path.GetFullPath(rebuiltPath));
+                            if (!string.IsNullOrEmpty(directory))
+                                Directory.CreateDirectory(directory);
+                            if (!ImageTools.SaveImage(parts.Rebuilt, rebuiltPath, FormatFromExtension(rebuiltPath), 100))
+                                return (null, $"cannot save the rebuilt frames to {rebuiltPath}", double.NaN);
+                            written += $", rebuilt {rebuiltPath}";
+                        }
+                        return (parts.PartSheet, $"{map.Frames.Count} frames from {map.Parts.Count} parts ({map.Parts.Count(p => !p.Residual)} shared) : {map.FramePixels} pixels stored as {map.PartPixels} ({100 * parts.StoredRatio:F1}%), error {parts.Error}{written}", double.NaN);
+                    }
+                case FramePartsRebuildStep rebuildStep:
+                    {
+                        var mapPath = ResolvePath(rebuildStep.MapFile);
+                        var map = FramePartsMap.Load(mapPath);
+                        if (map == null)
+                            return (null, $"cannot load the frame parts map {mapPath}", double.NaN);
+                        var rebuilt = FramePartsDecomposer.Rebuild(map, image);
+                        return rebuilt == null
+                            ? (null, $"cannot rebuild the frames: is the image the part sheet of {mapPath}?", double.NaN)
+                            : (rebuilt, $"{map.Frames.Count} frames rebuilt from {map.Parts.Count} parts", double.NaN);
                     }
                 case TransformStep transformStep:
                     {

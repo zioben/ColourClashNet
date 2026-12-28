@@ -1,6 +1,6 @@
 # Frame parts – work plan
 
-Status: **phase 0 implemented** (ROI maps and packing, see the progress notes at the end); phases 1-3 still design.
+Status: **phases 0 and 1 implemented** (see the progress notes at the end); phases 2-3 still design.
 
 ## 1. Goal
 
@@ -284,3 +284,19 @@ method.
   and `{prefix}Rois.json`; the UI writes `{prefix}Blobs.json` next to the saved frames; example
   `PipelineExamples/Blob/pack-sprites.json`; tests `TestBlobPack`. On four of the owner's sheets (164-188 frames) the
   packed sheet is 87-90% full, 48-64% of the vertical stack area, in 0.1-0.16 s.
+- **Phase 1 done**: `ColourClashProcessing.FrameParts`: `FramePartsOptions`, `FramePartsMap` (JSON with `FramePart`,
+  `FrameComposition`, `PartPlacement`), `FramePartsDecomposer.Process` / `Rebuild`; pipeline steps `FrameParts` and
+  `FramePartsRebuild` (the ROI map of the previous `Blob` step gives `Original` to every frame); example
+  `PipelineExamples/FrameParts/frame-parts.json`; tests `TestFrameParts`. Lossless only: the lossy level
+  (`MaxFrameError`) moves to phase 2. Changes from section 4, found on the owner's sheets:
+  - voting on whole runs found few offsets: a row of a solid sprite is one long run, so any change in the row changes
+    its key. Votes use windows of `2 × MinRunLength` pixels at every position (still the owner's idea: the key is the
+    content, not the column);
+  - besides the regions equal to one other frame, the **signature regions** are candidates too: pixels of a frame
+    grouped by the set of other frames they match (the torso matches many frames, the legs a few);
+  - `Passes` (3): later passes look for parts among the pixels still uncovered; they add 1-2%.
+  - Results: 44-61% of the pixels stored on eight sheets (table in the README), 0.3-1.5 s per sheet, every frame
+    rebuilt exactly. The prototype of section 3.3 estimated 30-36%, but it let a frame reuse any pixels of an earlier
+    frame; with parts stored once and drawn whole, a piece shared by only some of the frames that share a bigger part
+    must become a separate part. Placements are not counted yet: thawk needs about 7000 of them.
+
