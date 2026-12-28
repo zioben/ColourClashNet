@@ -131,6 +131,7 @@
             chkBlobInvertSelection = new CheckBox();
             chkBlobPacked = new CheckBox();
             btnBlobRepack = new Button();
+            btnFrameParts = new Button();
             btnBlobSaveFrames = new Button();
             label21 = new Label();
             btnProcessBlob = new Button();
@@ -1339,6 +1340,7 @@
             groupBox1.Controls.Add(chkBlobInvertSelection);
             groupBox1.Controls.Add(chkBlobPacked);
             groupBox1.Controls.Add(btnBlobRepack);
+            groupBox1.Controls.Add(btnFrameParts);
             groupBox1.Controls.Add(btnBlobSaveFrames);
             groupBox1.Controls.Add(label21);
             groupBox1.Controls.Add(btnProcessBlob);
@@ -1378,18 +1380,29 @@
             // btnBlobRepack
             // 
             btnBlobRepack.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            btnBlobRepack.Location = new Point(103, 494);
+            btnBlobRepack.Location = new Point(103, 468);
             btnBlobRepack.Name = "btnBlobRepack";
-            btnBlobRepack.Size = new Size(192, 49);
+            btnBlobRepack.Size = new Size(192, 38);
             btnBlobRepack.TabIndex = 20;
             btnBlobRepack.Text = "Repack Blobs";
             btnBlobRepack.UseVisualStyleBackColor = true;
             btnBlobRepack.Click += btnBlobRepack_Click;
             // 
+            // btnFrameParts
+            // 
+            btnFrameParts.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            btnFrameParts.Location = new Point(10, 510);
+            btnFrameParts.Name = "btnFrameParts";
+            btnFrameParts.Size = new Size(285, 38);
+            btnFrameParts.TabIndex = 24;
+            btnFrameParts.Text = "Frame Parts";
+            btnFrameParts.UseVisualStyleBackColor = true;
+            btnFrameParts.Click += btnFrameParts_Click;
+            // 
             // chkBlobPacked
             // 
             chkBlobPacked.AutoSize = true;
-            chkBlobPacked.Location = new Point(10, 509);
+            chkBlobPacked.Location = new Point(10, 478);
             chkBlobPacked.Name = "chkBlobPacked";
             chkBlobPacked.Size = new Size(64, 19);
             chkBlobPacked.TabIndex = 23;
@@ -1399,9 +1412,9 @@
             // btnBlobSaveFrames
             // 
             btnBlobSaveFrames.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            btnBlobSaveFrames.Location = new Point(10, 439);
+            btnBlobSaveFrames.Location = new Point(10, 426);
             btnBlobSaveFrames.Name = "btnBlobSaveFrames";
-            btnBlobSaveFrames.Size = new Size(285, 49);
+            btnBlobSaveFrames.Size = new Size(285, 38);
             btnBlobSaveFrames.TabIndex = 19;
             btnBlobSaveFrames.Text = "Save Blobs";
             btnBlobSaveFrames.UseVisualStyleBackColor = true;
@@ -1421,7 +1434,7 @@
             btnProcessBlob.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             btnProcessBlob.Location = new Point(10, 384);
             btnProcessBlob.Name = "btnProcessBlob";
-            btnProcessBlob.Size = new Size(285, 49);
+            btnProcessBlob.Size = new Size(285, 38);
             btnProcessBlob.TabIndex = 17;
             btnProcessBlob.Text = "Process";
             btnProcessBlob.UseVisualStyleBackColor = true;
@@ -2173,6 +2186,7 @@
         private Button btnReduceColorsCGA;
         private Button btnReduceColorsHercules;
         private Button btnBlobRepack;
+        private Button btnFrameParts;
         private Button btnBlobSaveFrames;
         private CheckBox chkBlobInvertSelection;
         private CheckBox chkBlobPacked;

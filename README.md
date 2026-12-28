@@ -347,7 +347,9 @@ in the source, so every blob can be cut back out (`RoiMap.Cut`) and traced to th
 
 In the application, tab **R.Eng.**: **Process** stacks the blobs vertically; **Repack Blobs** runs the analysis again and
 stacks them, or packs them on the smallest sheet when **Packed** is checked; **Save Blobs** saves every blob as PNG with
-`{prefix}Blobs.json` (ROI map of the source) and `{prefix}Rois.json` (ROI map of the image shown).
+`{prefix}Blobs.json` (ROI map of the source) and `{prefix}Rois.json` (ROI map of the image shown); **Frame Parts** runs the
+analysis again and shows the part sheet of the [frame parts](#frame-parts) (packed when **Packed** is checked), which
+**Save Blobs** then also saves as `{prefix}Parts.png` with its descriptor `{prefix}Parts.json`.
 
 ```json
 {
