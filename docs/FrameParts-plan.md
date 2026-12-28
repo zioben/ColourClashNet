@@ -299,4 +299,10 @@ method.
     rebuilt exactly. The prototype of section 3.3 estimated 30-36%, but it let a frame reuse any pixels of an earlier
     frame; with parts stored once and drawn whole, a piece shared by only some of the frames that share a bigger part
     must become a separate part. Placements are not counted yet: thawk needs about 7000 of them.
+- **Phase 1, owner's test**: the free regions came out as odd crops (boxes cut out of boxes), while the owner expects
+  the frames split into horizontal slices. New default `Strategy = Bands` (strategy A of section 3.4): rows keyed from
+  their first to their last opaque column (owner's left alignment), longest common bands of every pair of frames and
+  bands of rows matching the same set of frames, greedy cover without overlaps, residual bands; `MinBandHeight` (4).
+  The free regions stay as `Strategy = Regions`. Bands store 48-65% of the pixels with about 300 placements per sheet
+  (regions 44-61% with up to 7000); README table. UI: **Frame Parts** button in the R.Eng. tab.
 

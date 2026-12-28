@@ -71,15 +71,17 @@ namespace XUnitTester
 
         static readonly FramePartsOptions options = new() { BackgroundColor = Magenta };
 
-        [Fact]
-        public void TorsoAndLegs_AreStoredOnce_AndEveryFrameIsRebuilt()
+        [Theory]
+        [InlineData(FramePartsStrategy.Bands)]
+        [InlineData(FramePartsStrategy.Regions)]
+        public void TorsoAndLegs_AreStoredOnce_AndEveryFrameIsRebuilt(FramePartsStrategy strategy)
         {
             var torsos = new[] { Block(20, 16, 1), Block(20, 16, 2) };
             var legs = new[] { Block(20, 14, 3), Block(20, 14, 4), Block(20, 14, 5), Block(20, 14, 6) };
             var frames = (from t in torsos from l in legs select (t, l, 0, (int[,]?)null)).ToList();
             var stack = Stack(frames);
 
-            var result = FramePartsDecomposer.Process(stack, options, token: TestContext.Current.CancellationToken);
+            var result = FramePartsDecomposer.Process(stack, options with { Strategy = strategy }, token: TestContext.Current.CancellationToken);
 
             Assert.NotNull(result);
             Assert.Equal(8, result!.Map.Frames.Count);
@@ -91,8 +93,10 @@ namespace XUnitTester
             Assert.True(result.Map.PartPixels <= ideal * 1.25, $"stored {result.Map.PartPixels} pixels, ideal {ideal}");
         }
 
-        [Fact]
-        public void MovedLegs_AndArmOnTheLeft_StillShareTheParts()
+        [Theory]
+        [InlineData(FramePartsStrategy.Bands)]
+        [InlineData(FramePartsStrategy.Regions)]
+        public void MovedLegs_AndArmOnTheLeft_StillShareTheParts(FramePartsStrategy strategy)
         {
             var torso = Block(20, 16, 11);
             var legs = Block(20, 14, 12);
@@ -106,13 +110,41 @@ namespace XUnitTester
             };
             var stack = Stack(frames);
 
-            var result = FramePartsDecomposer.Process(stack, options, token: TestContext.Current.CancellationToken);
+            var result = FramePartsDecomposer.Process(stack, options with { Strategy = strategy }, token: TestContext.Current.CancellationToken);
 
             Assert.NotNull(result);
             Assert.Equal(0, result!.Error);
             AssertSameFrames(stack, result.Rebuilt);
-            long ideal = 20 * 16 + 20 * 14 + 5 * 4;
+            // Bands: the rows with the arm are a second version of those torso rows
+            long ideal = 20 * 16 + 20 * 14 + 5 * 4 + (strategy == FramePartsStrategy.Bands ? 4 * 20 : 0);
             Assert.True(result.Map.PartPixels <= ideal * 1.25, $"stored {result.Map.PartPixels} pixels, ideal {ideal}");
+        }
+
+        [Fact]
+        public void Bands_AreWholeRows_StackedFromTheTop()
+        {
+            var torsos = new[] { Block(20, 16, 41), Block(20, 16, 42) };
+            var legs = new[] { Block(20, 14, 43), Block(20, 14, 44) };
+            var stack = Stack((from t in torsos from l in legs select (t, l, 0, (int[,]?)null)).ToList());
+
+            var result = FramePartsDecomposer.Process(stack, options, token: TestContext.Current.CancellationToken)!;
+
+            Assert.Equal(0, result.Error);
+            var parts = result.Map.Parts.ToDictionary(p => p.Id);
+            foreach (var frame in result.Map.Frames)
+            {
+                // Every frame is its bands one below the other: no overlap, no gap, all as wide as the frame
+                int y = -frame.Stack.Height;
+                foreach (var placement in frame.Placements.OrderBy(p => p.Order))
+                {
+                    Assert.Equal(y, placement.Y);
+                    Assert.Equal(frame.Stack.Width, parts[placement.Part].Rect.Width);
+                    y += parts[placement.Part].Rect.Height;
+                }
+                Assert.Equal(0, y);
+            }
+            // 2 torsos and 2 legs
+            Assert.Equal(4, result.Map.Parts.Count);
         }
 
         [Theory]
@@ -155,6 +187,7 @@ namespace XUnitTester
         public void Options_AreValidated()
         {
             Assert.NotEmpty(new FramePartsOptions { MinPartArea = 0 }.Validate());
+            Assert.NotEmpty(new FramePartsOptions { MinBandHeight = 0 }.Validate());
             Assert.NotEmpty(new FramePartsOptions { Passes = 0 }.Validate());
             Assert.NotEmpty(new FramePartsOptions { MaxKeyOccurrences = 1 }.Validate());
             Assert.Empty(new FramePartsOptions().Validate());

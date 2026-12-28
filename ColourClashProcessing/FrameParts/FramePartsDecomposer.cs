@@ -64,6 +64,11 @@ namespace ColourClashProcessing.FrameParts
             public bool[] Op = Array.Empty<bool>();
             public bool[] Covered = Array.Empty<bool>();
             public int Area;
+            // Horizontal bands: key, first and last opaque column of every row (key 0 and -1 for an empty row)
+            public ulong[] RowKey = Array.Empty<ulong>();
+            public int[] RowLeft = Array.Empty<int>();
+            public int[] RowRight = Array.Empty<int>();
+            public bool[] RowCovered = Array.Empty<bool>();
             public readonly List<(Content Part, int X, int Y)> Placements = new();
         }
 
@@ -76,6 +81,9 @@ namespace ColourClashProcessing.FrameParts
             public ulong Hash;
             public bool Residual;
             public int Uses;
+            // Horizontal bands: key of every row and its first opaque column, relative to the band
+            public ulong[] RowKeys = Array.Empty<ulong>();
+            public int[] RowLeft = Array.Empty<int>();
             public int Id;
             public readonly List<(int Frame, int X, int Y)> Places = new();
 
@@ -140,20 +148,35 @@ namespace ColourClashProcessing.FrameParts
                 }
                 LogMan.Debug(sC, sM, $"{frames.Count} frames, {frames.Sum(f => (long)f.Area)} pixels");
 
-                // Every pass looks for parts among the pixels the previous passes left uncovered
-                var windows = IndexWindows(frames, options.MinRunLength, token);
-                var known = new Dictionary<ulong, List<Content>>();
-                var shared = new List<Content>();
-                for (int pass = 0; pass < options.Passes; pass++)
+                List<Content> shared, residuals;
+                if (options.Strategy == FramePartsStrategy.Bands)
                 {
-                    var candidates = FindCandidates(frames, windows, known, options, pass > 0, token);
-                    var chosen = GreedyCover(frames, candidates, options, token);
-                    LogMan.Trace(sC, sM, $"pass {pass + 1} : {candidates.Count} candidate parts, {chosen.Count} taken");
-                    shared.AddRange(chosen);
-                    if (chosen.Count == 0)
-                        break;
+                    IndexRows(frames);
+                    var candidates = BandCandidates(frames, options, token);
+                    shared = BandCover(frames, candidates, options, token);
+                    LogMan.Trace(sC, sM, $"{candidates.Count} candidate bands, {shared.Count} taken");
+                    residuals = BandResiduals(frames, token);
+                    // Bands are drawn from the top
+                    foreach (var f in frames)
+                        f.Placements.Sort((p, q) => p.Y.CompareTo(q.Y));
                 }
-                var residuals = BuildResiduals(frames, options, token);
+                else
+                {
+                    // Every pass looks for parts among the pixels the previous passes left uncovered
+                    var windows = IndexWindows(frames, options.MinRunLength, token);
+                    var known = new Dictionary<ulong, List<Content>>();
+                    shared = new List<Content>();
+                    for (int pass = 0; pass < options.Passes; pass++)
+                    {
+                        var candidates = FindCandidates(frames, windows, known, options, pass > 0, token);
+                        var chosen = GreedyCover(frames, candidates, options, token);
+                        LogMan.Trace(sC, sM, $"pass {pass + 1} : {candidates.Count} candidate parts, {chosen.Count} taken");
+                        shared.AddRange(chosen);
+                        if (chosen.Count == 0)
+                            break;
+                    }
+                    residuals = BuildResiduals(frames, options, token);
+                }
                 var parts = shared.Concat(residuals).ToList();
                 for (int i = 0; i < parts.Count; i++)
                     parts[i].Id = i + 1;
@@ -675,6 +698,275 @@ namespace ColourClashProcessing.FrameParts
                         existing = c;
                     }
                     Place(existing, f, px0, py0);
+                }
+            }
+            return result;
+        }
+
+        #endregion
+
+        #region horizontal bands
+
+        /// <summary>
+        /// Key of every row of every frame: the pixels from the first to the last opaque column (owner's left alignment:
+        /// the same row content has the same key wherever it is).
+        /// </summary>
+        static void IndexRows(List<Frame> frames)
+        {
+            foreach (var f in frames)
+            {
+                f.RowKey = new ulong[f.H];
+                f.RowLeft = new int[f.H];
+                f.RowRight = new int[f.H];
+                f.RowCovered = new bool[f.H];
+                for (int y = 0; y < f.H; y++)
+                {
+                    int row = y * f.W, left = -1, right = -1;
+                    for (int x = 0; x < f.W; x++)
+                        if (f.Op[row + x])
+                        {
+                            if (left < 0) left = x;
+                            right = x;
+                        }
+                    f.RowLeft[y] = left;
+                    f.RowRight[y] = right;
+                    if (left < 0)
+                        continue;
+                    ulong h = FnvOffset ^ (ulong)(right - left + 1);
+                    for (int x = left; x <= right; x++)
+                    {
+                        h ^= f.Op[row + x] ? (uint)f.Pix[row + x] : 0x5A5A5A5Au;
+                        h *= FnvPrime;
+                    }
+                    f.RowKey[y] = h == 0 ? 1 : h;
+                }
+            }
+        }
+
+        /// <summary>True when rows <paramref name="ya"/> of <paramref name="a"/> and <paramref name="yb"/> of <paramref name="b"/> are equal with the columns moved by <paramref name="dx"/>.</summary>
+        static bool SameRow(Frame a, int ya, Frame b, int yb, int dx)
+            => ya >= 0 && yb >= 0 && ya < a.H && yb < b.H && a.RowKey[ya] != 0 && a.RowKey[ya] == b.RowKey[yb] && b.RowLeft[yb] - a.RowLeft[ya] == dx;
+
+        /// <summary>
+        /// Candidate bands: the longest runs of equal rows of every pair of frames, and the runs of rows of a frame that
+        /// match the same set of other frames (a torso shared by many frames, legs shared by a few).
+        /// </summary>
+        static List<Content> BandCandidates(List<Frame> frames, FramePartsOptions options, CancellationToken token)
+        {
+            var index = new Dictionary<ulong, List<(int F, int Y)>>();
+            foreach (var f in frames)
+                for (int y = 0; y < f.H; y++)
+                    if (f.RowKey[y] != 0)
+                    {
+                        if (!index.TryGetValue(f.RowKey[y], out var list))
+                            index[f.RowKey[y]] = list = new List<(int, int)>();
+                        list.Add((f.Index, y));
+                    }
+
+            // Longest common runs of rows of every pair of frames
+            var matches = frames.Select(_ => new List<(int B, int Y0, int Length, int Dy, int Dx)>()).ToList();
+            foreach (var list in index.Values)
+            {
+                token.ThrowIfCancellationRequested();
+                if (list.Count < 2 || list.Count > options.MaxKeyOccurrences)
+                    continue;
+                for (int p = 0; p < list.Count; p++)
+                    for (int q = p + 1; q < list.Count; q++)
+                    {
+                        var (fa, ya) = list[p];
+                        var (fb, yb) = list[q];
+                        var a = frames[fa];
+                        var b = frames[fb];
+                        int dx = b.RowLeft[yb] - a.RowLeft[ya];
+                        // Only the start of a run: the rows above must differ
+                        if (SameRow(a, ya - 1, b, yb - 1, dx))
+                            continue;
+                        int length = 1;
+                        while (SameRow(a, ya + length, b, yb + length, dx) && (fa != fb || ya + length < yb))
+                            length++;
+                        if (length < options.MinBandHeight)
+                            continue;
+                        matches[fa].Add((fb, ya, length, yb - ya, dx));
+                        matches[fb].Add((fa, yb, length, ya - yb, -dx));
+                    }
+            }
+
+            var known = new Dictionary<ulong, List<Content>>();
+            var result = new List<Content>();
+            void Candidate(Frame f, int y0, int length)
+            {
+                var c = CreateBand(f, y0, length);
+                if (c.Area < options.MinPartArea)
+                    return;
+                if (!known.TryGetValue(c.Hash, out var same))
+                    known[c.Hash] = same = new List<Content>();
+                if (same.Any(s => s.SameAs(c)))
+                    return;
+                same.Add(c);
+                FindBandPlaces(c, frames, index);
+                if (c.Places.Count >= 2)
+                    result.Add(c);
+            }
+
+            foreach (var a in frames)
+            {
+                token.ThrowIfCancellationRequested();
+                var list = matches[a.Index].OrderByDescending(m => m.Length).ToList();
+                // Pairwise longest runs
+                foreach (var m in list.Take(options.OffsetsPerFrame))
+                    Candidate(a, m.Y0, m.Length);
+                // Runs of rows with the same set of matching frames
+                var sig = new ulong[a.H];
+                for (int k = 0; k < Math.Min(64, list.Count); k++)
+                    for (int y = list[k].Y0; y < list[k].Y0 + list[k].Length; y++)
+                        sig[y] |= 1UL << k;
+                int start = 0;
+                for (int y = 1; y <= a.H; y++)
+                {
+                    if (y < a.H && sig[y] == sig[start])
+                        continue;
+                    if (sig[start] != 0 && y - start >= options.MinBandHeight)
+                        Candidate(a, start, y - start);
+                    start = y;
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// The band of rows <paramref name="y0"/>..<paramref name="y0"/>+<paramref name="length"/>-1 of a frame, cropped
+        /// to its opaque columns.
+        /// </summary>
+        static Content CreateBand(Frame f, int y0, int length)
+        {
+            int x0 = int.MaxValue, x1 = int.MinValue;
+            var pixels = new List<int>();
+            for (int y = y0; y < y0 + length; y++)
+            {
+                if (f.RowLeft[y] < 0)
+                    continue;
+                x0 = Math.Min(x0, f.RowLeft[y]);
+                x1 = Math.Max(x1, f.RowRight[y]);
+                for (int x = f.RowLeft[y]; x <= f.RowRight[y]; x++)
+                    if (f.Op[y * f.W + x])
+                        pixels.Add(y * f.W + x);
+            }
+            if (pixels.Count == 0)
+                return new Content();
+            var c = CreateContent(f, pixels, x0, y0, x1, y0 + length - 1);
+            c.RowKeys = new ulong[length];
+            c.RowLeft = new int[length];
+            for (int k = 0; k < length; k++)
+            {
+                c.RowKeys[k] = f.RowKey[y0 + k];
+                c.RowLeft[k] = f.RowLeft[y0 + k] - x0;
+            }
+            return c;
+        }
+
+        /// <summary>
+        /// Every place where the rows of band <paramref name="c"/> follow one another in a frame.
+        /// </summary>
+        static void FindBandPlaces(Content c, List<Frame> frames, Dictionary<ulong, List<(int F, int Y)>> index)
+        {
+            if (c.RowKeys.Length == 0 || c.RowKeys[0] == 0 || !index.TryGetValue(c.RowKeys[0], out var starts))
+                return;
+            foreach (var (fi, y) in starts)
+            {
+                var f = frames[fi];
+                if (y + c.H > f.H)
+                    continue;
+                int px = f.RowLeft[y] - c.RowLeft[0];
+                bool same = px >= 0 && px + c.W <= f.W;
+                for (int k = 0; same && k < c.H; k++)
+                    same = c.RowKeys[k] == 0
+                        ? f.RowKey[y + k] == 0
+                        : f.RowKey[y + k] == c.RowKeys[k] && f.RowLeft[y + k] - c.RowLeft[k] == px;
+                if (same)
+                    c.Places.Add((fi, px, y));
+            }
+        }
+
+        /// <summary>True when none of the rows of the band placed at row <paramref name="y"/> is taken yet.</summary>
+        static bool RowsFree(Content c, Frame f, int y)
+        {
+            for (int k = 0; k < c.H; k++)
+                if (f.RowCovered[y + k])
+                    return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Greedy cover with bands: the band that saves the most pixels first; bands of a frame never overlap.
+        /// </summary>
+        static List<Content> BandCover(List<Frame> frames, List<Content> candidates, FramePartsOptions options, CancellationToken token)
+        {
+            int Gain(Content c) => c.Places.Count(p => RowsFree(c, frames[p.Frame], p.Y)) * c.Area - c.Area;
+            var queue = new PriorityQueue<Content, int>();
+            foreach (var c in candidates)
+            {
+                int g = Gain(c);
+                if (g >= options.MinPartArea)
+                    queue.Enqueue(c, -g);
+            }
+            var chosen = new List<Content>();
+            while (queue.TryDequeue(out var c, out _))
+            {
+                token.ThrowIfCancellationRequested();
+                int g = Gain(c);
+                if (g < options.MinPartArea)
+                    continue;
+                if (queue.TryPeek(out _, out int next) && g < -next)
+                {
+                    queue.Enqueue(c, -g);
+                    continue;
+                }
+                foreach (var (fi, px, py) in c.Places)
+                {
+                    var f = frames[fi];
+                    if (!RowsFree(c, f, py))
+                        continue;
+                    for (int k = 0; k < c.H; k++)
+                        f.RowCovered[py + k] = true;
+                    Place(c, f, px, py);
+                }
+                chosen.Add(c);
+            }
+            return chosen;
+        }
+
+        /// <summary>
+        /// The rows of each frame that no shared band covers: one residual band per run of rows; equal residual bands of
+        /// different frames are stored once.
+        /// </summary>
+        static List<Content> BandResiduals(List<Frame> frames, CancellationToken token)
+        {
+            var result = new List<Content>();
+            var known = new Dictionary<ulong, List<Content>>();
+            foreach (var f in frames)
+            {
+                token.ThrowIfCancellationRequested();
+                int y = 0;
+                while (y < f.H)
+                {
+                    if (f.RowCovered[y] || f.RowLeft[y] < 0) { y++; continue; }
+                    int start = y;
+                    while (y < f.H && !f.RowCovered[y] && f.RowLeft[y] >= 0) y++;
+                    var c = CreateBand(f, start, y - start);
+                    c.Residual = true;
+                    if (!known.TryGetValue(c.Hash, out var same))
+                        known[c.Hash] = same = new List<Content>();
+                    var existing = same.FirstOrDefault(s => s.SameAs(c));
+                    if (existing == null)
+                    {
+                        same.Add(c);
+                        result.Add(c);
+                        existing = c;
+                    }
+                    int px = f.RowLeft[start] - existing.RowLeft[0];
+                    for (int k = start; k < y; k++)
+                        f.RowCovered[k] = true;
+                    Place(existing, f, px, start);
                 }
             }
             return result;

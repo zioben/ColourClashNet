@@ -17,6 +17,14 @@ namespace ColourClashProcessing.FrameParts
     [TypeConverter(typeof(ExpandableObjectConverter))]
     public sealed record FramePartsOptions
     {
+        /// <summary>How the frames are split: horizontal bands (slices) or free regions.</summary>
+        [Category("Parts"), Description("Horizontal bands (slices) or free regions")]
+        public FramePartsStrategy Strategy { get; init; } = FramePartsStrategy.Bands;
+
+        /// <summary>Bands strategy: fewest rows of a shared band.</summary>
+        [Category("Parts"), Description("Fewest rows of a shared band")]
+        public int MinBandHeight { get; init; } = 4;
+
         /// <summary>Foreground / background split of the frames.</summary>
         [Category("Frames"), Description("Foreground / background split of the frames")]
         public ThresholdOptions Threshold { get; init; } = new();
@@ -77,6 +85,10 @@ namespace ColourClashProcessing.FrameParts
                     yield return $"{nameof(Threshold)} : {error}";
             if (!System.Enum.IsDefined(ConnectionMode))
                 yield return $"{nameof(ConnectionMode)} {ConnectionMode} is not valid";
+            if (!System.Enum.IsDefined(Strategy))
+                yield return $"{nameof(Strategy)} {Strategy} is not valid";
+            if (MinBandHeight < 1)
+                yield return $"{nameof(MinBandHeight)} must be at least 1 (is {MinBandHeight})";
             if (MinPartArea < 1)
                 yield return $"{nameof(MinPartArea)} must be at least 1 (is {MinPartArea})";
             if (MinResidualPart < 0)
@@ -94,5 +106,16 @@ namespace ColourClashProcessing.FrameParts
             if (Padding < 0)
                 yield return $"{nameof(Padding)} must not be negative (is {Padding})";
         }
+    }
+
+    /// <summary>
+    /// How <see cref="FramePartsDecomposer"/> splits the frames.
+    /// </summary>
+    public enum FramePartsStrategy
+    {
+        /// <summary>Horizontal bands: every frame is a stack of slices of whole rows; equal slices are stored once.</summary>
+        Bands,
+        /// <summary>Free regions: parts of any shape, which may overlap.</summary>
+        Regions,
     }
 }
