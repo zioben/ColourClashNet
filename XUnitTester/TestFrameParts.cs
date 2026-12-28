@@ -79,7 +79,7 @@ namespace XUnitTester
             var frames = (from t in torsos from l in legs select (t, l, 0, (int[,]?)null)).ToList();
             var stack = Stack(frames);
 
-            var result = FramePartsDecomposer.Process(stack, options);
+            var result = FramePartsDecomposer.Process(stack, options, token: TestContext.Current.CancellationToken);
 
             Assert.NotNull(result);
             Assert.Equal(8, result!.Map.Frames.Count);
@@ -106,7 +106,7 @@ namespace XUnitTester
             };
             var stack = Stack(frames);
 
-            var result = FramePartsDecomposer.Process(stack, options);
+            var result = FramePartsDecomposer.Process(stack, options, token: TestContext.Current.CancellationToken);
 
             Assert.NotNull(result);
             Assert.Equal(0, result!.Error);
@@ -123,7 +123,7 @@ namespace XUnitTester
             var frames = Enumerable.Range(0, 6).Select(i => (Block(18, 12, i % 2), Block(18, 10, 20 + i % 3), 0, (int[,]?)null)).ToList();
             var stack = Stack(frames);
 
-            var result = FramePartsDecomposer.Process(stack, options with { Layout = layout });
+            var result = FramePartsDecomposer.Process(stack, options with { Layout = layout }, token: TestContext.Current.CancellationToken);
 
             Assert.NotNull(result);
             var map = FramePartsMap.FromJson(result!.Map.ToJson());
@@ -142,11 +142,11 @@ namespace XUnitTester
             var frames = new List<(int[,], int[,], int, int[,]?)> { (Block(10, 5, 1), Block(10, 5, 2), 0, null), (Block(10, 5, 3), Block(10, 5, 4), 0, null) };
             var stack = Stack(frames);
 
-            var whole = FramePartsDecomposer.Process(stack, options with { MinResidualPart = 256 })!;
+            var whole = FramePartsDecomposer.Process(stack, options with { MinResidualPart = 256 }, token: TestContext.Current.CancellationToken)!;
             Assert.Equal(2, whole.Map.Parts.Count);
             Assert.All(whole.Map.Parts, p => Assert.True(p.Residual));
 
-            var split = FramePartsDecomposer.Process(stack, options with { MinResidualPart = 10 })!;
+            var split = FramePartsDecomposer.Process(stack, options with { MinResidualPart = 10 }, token: TestContext.Current.CancellationToken)!;
             Assert.Equal(2, split.Map.Parts.Count);   // each frame is one connected piece
             AssertSameFrames(stack, split.Rebuilt);
         }
@@ -158,7 +158,7 @@ namespace XUnitTester
             Assert.NotEmpty(new FramePartsOptions { Passes = 0 }.Validate());
             Assert.NotEmpty(new FramePartsOptions { MaxKeyOccurrences = 1 }.Validate());
             Assert.Empty(new FramePartsOptions().Validate());
-            Assert.Null(FramePartsDecomposer.Process(new ImageData().Create(MatrixTools.CreateMatrix(8, 8, Magenta)), options));
+            Assert.Null(FramePartsDecomposer.Process(new ImageData().Create(MatrixTools.CreateMatrix(8, 8, Magenta)), options, token: TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -188,7 +188,7 @@ namespace XUnitTester
             };
             try
             {
-                var result = new PipelineRunner().Run(pipeline, new ImageData().Create(sheet));
+                var result = new PipelineRunner().Run(pipeline, new ImageData().Create(sheet), TestContext.Current.CancellationToken);
 
                 Assert.True(result.IsSuccess, result.Message);
                 Assert.StartsWith("4 frames from", result.Steps[1].Message);
