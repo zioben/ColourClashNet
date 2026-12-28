@@ -301,8 +301,8 @@ namespace ColourClashNet.Pipeline
     }
 
     /// <summary>
-    /// Extracts the sprites (blobs) of a sprite sheet: the current image becomes the blobs stacked vertically,
-    /// and each blob can also be saved as a separate image.
+    /// Extracts the sprites (blobs) of a sprite sheet: the current image becomes the blobs stacked vertically or
+    /// packed, each blob can also be saved as a separate image, and the ROI maps (JSON) say where every blob is.
     /// </summary>
     public sealed record BlobStep : PipelineStep
     {
@@ -312,9 +312,30 @@ namespace ColourClashNet.Pipeline
         public BlobOptions Options { get; init; } = new();
 
         /// <summary>
-        /// Pixels between the stacked blobs.
+        /// Pixels between the stacked or packed blobs.
         /// </summary>
         public int Padding { get; init; } = 1;
+
+        /// <summary>
+        /// How the blobs are placed in the output image: stacked vertically or packed on the smallest sheet.
+        /// </summary>
+        public BlobLayout Layout { get; init; } = BlobLayout.Vertical;
+
+        /// <summary>
+        /// Packed layout only: the sheet width is a multiple of this value.
+        /// </summary>
+        public int WidthAlign { get; init; } = 1;
+
+        /// <summary>
+        /// Packed layout only: maximum sheet width (0 = no limit).
+        /// </summary>
+        public int MaxWidth { get; init; } = 0;
+
+        /// <summary>
+        /// When set, the ROI map of the output image (rectangle of every blob in it and in the source) is saved in this
+        /// JSON file (relative to the pipeline file). With <see cref="ExportFolder"/> the maps are always saved there.
+        /// </summary>
+        public string RoiFile { get; init; } = string.Empty;
 
         /// <summary>
         /// When set, every blob is also saved in this folder (relative to the pipeline file), as PNG.
@@ -341,7 +362,24 @@ namespace ColourClashNet.Pipeline
                 yield return error;
             if (Padding < 0)
                 yield return $"{nameof(Padding)} must not be negative (is {Padding})";
+            if (!Enum.IsDefined(Layout))
+                yield return $"{nameof(Layout)} {Layout} is not valid";
+            if (WidthAlign < 1)
+                yield return $"{nameof(WidthAlign)} must be at least 1 (is {WidthAlign})";
+            if (MaxWidth < 0)
+                yield return $"{nameof(MaxWidth)} must not be negative (is {MaxWidth})";
         }
+    }
+
+    /// <summary>
+    /// Placement of the blobs in the image made by a <see cref="BlobStep"/>.
+    /// </summary>
+    public enum BlobLayout
+    {
+        /// <summary>One below the other, left aligned.</summary>
+        Vertical,
+        /// <summary>Packed on the sheet with the smallest area (MaxRects, no rotation).</summary>
+        Packed,
     }
 
     /// <summary>

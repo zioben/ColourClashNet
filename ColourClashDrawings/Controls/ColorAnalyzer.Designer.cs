@@ -129,6 +129,7 @@
             tpRevEng = new TabPage();
             groupBox1 = new GroupBox();
             chkBlobInvertSelection = new CheckBox();
+            chkBlobPacked = new CheckBox();
             btnBlobRepack = new Button();
             btnBlobSaveFrames = new Button();
             label21 = new Label();
@@ -1336,6 +1337,7 @@
             // groupBox1
             // 
             groupBox1.Controls.Add(chkBlobInvertSelection);
+            groupBox1.Controls.Add(chkBlobPacked);
             groupBox1.Controls.Add(btnBlobRepack);
             groupBox1.Controls.Add(btnBlobSaveFrames);
             groupBox1.Controls.Add(label21);
@@ -1376,12 +1378,23 @@
             // btnBlobRepack
             // 
             btnBlobRepack.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            btnBlobRepack.Location = new Point(10, 494);
+            btnBlobRepack.Location = new Point(103, 494);
             btnBlobRepack.Name = "btnBlobRepack";
-            btnBlobRepack.Size = new Size(285, 49);
+            btnBlobRepack.Size = new Size(192, 49);
             btnBlobRepack.TabIndex = 20;
             btnBlobRepack.Text = "Repack Blobs";
             btnBlobRepack.UseVisualStyleBackColor = true;
+            btnBlobRepack.Click += btnBlobRepack_Click;
+            // 
+            // chkBlobPacked
+            // 
+            chkBlobPacked.AutoSize = true;
+            chkBlobPacked.Location = new Point(10, 509);
+            chkBlobPacked.Name = "chkBlobPacked";
+            chkBlobPacked.Size = new Size(64, 19);
+            chkBlobPacked.TabIndex = 23;
+            chkBlobPacked.Text = "Packed";
+            chkBlobPacked.UseVisualStyleBackColor = true;
             // 
             // btnBlobSaveFrames
             // 
@@ -2162,6 +2175,7 @@
         private Button btnBlobRepack;
         private Button btnBlobSaveFrames;
         private CheckBox chkBlobInvertSelection;
+        private CheckBox chkBlobPacked;
         private SaveFileDialog saveFileDialogBlobs;
         private Components.BlobManager blobManager;
         private Label label24;

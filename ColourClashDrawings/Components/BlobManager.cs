@@ -86,10 +86,19 @@ namespace ColourClashNet.Components
        
 
         /// <summary>
-        /// Detects the blobs of <paramref name="sourceImage"/> and stacks them vertically in a new image.
+        /// Rectangle of every blob in the last output image and in the source image (null before the first run).
         /// </summary>
-        /// <returns>The stacked blob image, or null on error.</returns>
-        public ImageData ProcessBlob(ImageData sourceImage)
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public RoiMap RoiMap { get; private set; }
+
+        /// <summary>
+        /// Detects the blobs of <paramref name="sourceImage"/> and stacks them vertically, or packs them on the sheet
+        /// with the smallest area, in a new image; <see cref="RoiMap"/> says where every blob went.
+        /// </summary>
+        /// <param name="sourceImage">Sprite sheet</param>
+        /// <param name="packed">True to pack the blobs on the smallest sheet, false to stack them vertically</param>
+        /// <returns>The blob image, or null on error.</returns>
+        public ImageData ProcessBlob(ImageData sourceImage, bool packed = false)
         {
             string sM = nameof(ProcessBlob);
 
@@ -121,8 +130,17 @@ namespace ColourClashNet.Components
                     return null;
                 }
                 LogMan.Message(sC, sM, $"{BlobAnalysis.BlobList.Count} blobs found");
-                // Output: all blobs stacked vertically, with 1 pixel of padding
-                var imageDataOutput = BlobTools.ReshapeVertical(BlobAnalysis, 0, 1, 1, 0, 1);
+                // Output: all blobs stacked vertically or packed, with 1 pixel of padding
+                var imageDataOutput = packed
+                    ? BlobTools.PackImages(BlobAnalysis, new PackOptions { Padding = 1 }, out var roiMap)
+                    : BlobTools.ReshapeVertical(BlobAnalysis, 0, 1, 1, 0, 1, out roiMap);
+                RoiMap = roiMap;
+                if (imageDataOutput == null)
+                {
+                    LogMan.Error(sC, sM, packed ? "Blob packing failed" : "Blob stacking failed");
+                    return null;
+                }
+                LogMan.Debug(sC, sM, $"{BlobAnalysis.BlobList.Count} blobs {(packed ? "packed" : "stacked")} in {imageDataOutput.Width}x{imageDataOutput.Height}");
                 OnProcess?.Invoke(this, new ColorManagerProcessEventArgs
                 {
                     DataDest = imageDataOutput,
@@ -141,7 +159,7 @@ namespace ColourClashNet.Components
         /// <summary>
         /// Runs <see cref="ProcessBlob"/> on a worker thread.
         /// </summary>
-        public async Task<ImageData> ProcessBlobAsync(ImageData sourceImage)
-            => await Task.Run(() => ProcessBlob(sourceImage));
+        public async Task<ImageData> ProcessBlobAsync(ImageData sourceImage, bool packed = false)
+            => await Task.Run(() => ProcessBlob(sourceImage, packed));
     }
 }
