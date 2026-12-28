@@ -345,6 +345,10 @@ padding, a width multiple and a maximum width). On the 16 color fighter sheets u
 (rectangle, id, area); stacking and packing give the rectangle of every blob in the new image together with its rectangle
 in the source, so every blob can be cut back out (`RoiMap.Cut`) and traced to the original sheet.
 
+In the application, tab **R.Eng.**: **Process** stacks the blobs vertically; **Repack Blobs** runs the analysis again and
+stacks them, or packs them on the smallest sheet when **Packed** is checked; **Save Blobs** saves every blob as PNG with
+`{prefix}Blobs.json` (ROI map of the source) and `{prefix}Rois.json` (ROI map of the image shown).
+
 ```json
 {
   "Version": 1, "Image": "", "Width": 63, "Height": 120, "Source": "sheet.png", "BackgroundColor": "#FF00FF",
