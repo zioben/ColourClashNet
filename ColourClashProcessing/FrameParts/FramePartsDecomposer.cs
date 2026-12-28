@@ -796,7 +796,7 @@ namespace ColourClashProcessing.FrameParts
             void Candidate(Frame f, int y0, int length)
             {
                 var c = CreateBand(f, y0, length);
-                if (c.Area < options.MinPartArea)
+                if (c.Area < options.MinPartArea || c.W < options.MinBandWidth)
                     return;
                 if (!known.TryGetValue(c.Hash, out var same))
                     known[c.Hash] = same = new List<Content>();
@@ -887,13 +887,22 @@ namespace ColourClashProcessing.FrameParts
             }
         }
 
-        /// <summary>True when none of the rows of the band placed at row <paramref name="y"/> is taken yet.</summary>
-        static bool RowsFree(Content c, Frame f, int y)
+        /// <summary>
+        /// True when none of the rows of the band placed at row <paramref name="y"/> is taken yet, and the free rows it
+        /// leaves above and below are none or at least <paramref name="minRows"/>: no thin slivers between bands.
+        /// </summary>
+        static bool RowsFree(Content c, Frame f, int y, int minRows)
         {
             for (int k = 0; k < c.H; k++)
                 if (f.RowCovered[y + k])
                     return false;
-            return true;
+            int above = 0;
+            for (int k = y - 1; k >= 0 && !f.RowCovered[k]; k--)
+                above++;
+            int below = 0;
+            for (int k = y + c.H; k < f.H && !f.RowCovered[k]; k++)
+                below++;
+            return (above == 0 || above >= minRows) && (below == 0 || below >= minRows);
         }
 
         /// <summary>
@@ -901,7 +910,7 @@ namespace ColourClashProcessing.FrameParts
         /// </summary>
         static List<Content> BandCover(List<Frame> frames, List<Content> candidates, FramePartsOptions options, CancellationToken token)
         {
-            int Gain(Content c) => c.Places.Count(p => RowsFree(c, frames[p.Frame], p.Y)) * c.Area - c.Area;
+            int Gain(Content c) => c.Places.Count(p => RowsFree(c, frames[p.Frame], p.Y, options.MinBandHeight)) * c.Area - c.Area;
             var queue = new PriorityQueue<Content, int>();
             foreach (var c in candidates)
             {
@@ -924,7 +933,7 @@ namespace ColourClashProcessing.FrameParts
                 foreach (var (fi, px, py) in c.Places)
                 {
                     var f = frames[fi];
-                    if (!RowsFree(c, f, py))
+                    if (!RowsFree(c, f, py, options.MinBandHeight))
                         continue;
                     for (int k = 0; k < c.H; k++)
                         f.RowCovered[py + k] = true;

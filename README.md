@@ -348,7 +348,7 @@ in the source, so every blob can be cut back out (`RoiMap.Cut`) and traced to th
 In the application, tab **R.Eng.**: **Process** stacks the blobs vertically; **Repack Blobs** runs the analysis again and
 stacks them, or packs them on the smallest sheet when **Packed** is checked; **Save Blobs** saves every blob as PNG with
 `{prefix}Blobs.json` (ROI map of the source) and `{prefix}Rois.json` (ROI map of the image shown); **Frame Parts** runs the
-analysis again and shows the part sheet of the [frame parts](#frame-parts) (packed when **Packed** is checked), which
+analysis again and shows the part sheet, with the minimum band height and width set in **Min H/W** of the [frame parts](#frame-parts) (packed when **Packed** is checked), which
 **Save Blobs** then also saves as `{prefix}Parts.png` with its descriptor `{prefix}Parts.json`.
 
 ```json
@@ -387,7 +387,9 @@ the image (`FramePartsOptions.Threshold`, as in `BlobOptions`); two strategies s
      longest common bands; the runs of rows of a frame that match the same set of other frames are bands too (a torso
      shared by many frames, legs shared by a few);
   3. every candidate band is searched in all the frames; a greedy cover takes first the band that saves the most pixels,
-     and the bands of a frame never overlap; bands are at least `MinBandHeight` rows (4) and `MinPartArea` pixels (16);
+     and the bands of a frame never overlap; a shared band is at least `MinBandHeight` rows (8), `MinBandWidth` columns
+     (8) and `MinPartArea` pixels (16), and never leaves a gap thinner than `MinBandHeight` above or below it, so no
+     thin slices are left (a frame lower than `MinBandHeight` stays whole);
   4. the rows left in each frame become residual bands, one per run of rows; equal residuals are stored once.
 - **`Regions`**: parts of any shape (regions equal to another frame or matching the same set of frames, found through
   hashed windows of pixels and offset voting), which may overlap; residuals up to `MinResidualPart` pixels (256) stay in
@@ -400,16 +402,17 @@ rectangle in the stack and in the original sheet. `FramePartsDecomposer.Rebuild`
 
 | Sheet (16 colors) | Frames | Bands: pixels stored | Bands: parts (shared) | Regions: pixels stored | Regions: parts (shared) |
 |-|-|-|-|-|-|
-| Ryu | 175 | 64.7% | 176 (59) | 61.1% | 386 (114) |
-| Ken | 174 | 63.1% | 148 (53) | 61.1% | 313 (133) |
-| Chun-Li | 188 | 59.3% | 338 (126) | 51.5% | 494 (109) |
-| Guile | 156 | 64.3% | 126 (49) | 60.3% | 288 (100) |
-| Blanka | 169 | 60.9% | 433 (165) | 47.7% | 502 (121) |
-| Vega | 164 | 47.7% | 98 (49) | 44.3% | 209 (80) |
-| Zangief | 177 | 53.6% | 143 (63) | 50.2% | 413 (163) |
-| T. Hawk | 188 | 57.4% | 177 (73) | 53.8% | 701 (195) |
+| Ryu | 175 | 66.5% | 147 (38) | 61.1% | 386 (114) |
+| Ken | 174 | 63.9% | 137 (44) | 61.1% | 313 (133) |
+| Chun-Li | 188 | 64.2% | 237 (79) | 51.5% | 494 (109) |
+| Guile | 156 | 64.4% | 120 (45) | 60.3% | 288 (100) |
+| Blanka | 169 | 70.1% | 274 (91) | 47.7% | 502 (121) |
+| Vega | 164 | 47.8% | 95 (47) | 44.3% | 209 (80) |
+| Zangief | 177 | 55.0% | 133 (54) | 50.2% | 413 (163) |
+| T. Hawk | 188 | 59.0% | 160 (61) | 53.8% | 701 (195) |
 
-Bands take 0.2-0.6 s per sheet and about 300 placements; regions save a few percent more with many more, smaller parts
+Bands (with the default 8 x 8 minimum) take 0.1-0.6 s per sheet and about 200-400 placements; smaller minimums store
+a few percent less with thinner slices; regions save a few percent more with many more, smaller parts
 (T. Hawk: 7000 placements). The placements are not counted in "pixels stored". See `docs/FrameParts-plan.md`.
 
 ### Pipelines
@@ -423,7 +426,7 @@ A pipeline is a JSON file with an ordered list of steps; each step works on the 
 | `Roi` | `Shape` (`Rectangle`, `Ellipse`, `Polygon`), `X`, `Y`, `Width`, `Height` or `Points`, `OutsideColor` | keeps a region of interest; outside pixels take `OutsideColor` (a rectangle keeps every pixel) |
 | `Transform` | `Options`: any transformation options record (`$type` = `Clustering`, `C64`, `ZxSpectrum`, `Amiga` ...) | runs a transformation |
 | `Blob` | `Options` (background colors, tolerance, connectivity, size filters), `Padding`, `Layout` (`Vertical`, `Packed`), `WidthAlign`, `MaxWidth`, `ExportFolder`, `ExportPrefix`, `RoiFile` | extracts the sprites: the image becomes the sprites stacked or packed; with `ExportFolder` each sprite is saved as PNG together with `{prefix}Blobs.json` (ROI map of the source) and `{prefix}Rois.json` (ROI map of the output image); `RoiFile` saves the latter anywhere |
-| `FrameParts` | `Options` (`Strategy`, `Threshold`, `MinBandHeight`, `MinPartArea`, `MinResidualPart`, `Passes`, `Layout`, `Padding`, `BackgroundColor` ...), `MapFile`, `RebuiltFile` | splits the frames of the image (usually after `Blob`) into shared parts: the image becomes the part sheet; `MapFile` saves the descriptor, with the original rectangle of every frame when the previous step was `Blob` |
+| `FrameParts` | `Options` (`Strategy`, `Threshold`, `MinBandHeight`, `MinBandWidth`, `MinPartArea`, `MinResidualPart`, `Passes`, `Layout`, `Padding`, `BackgroundColor` ...), `MapFile`, `RebuiltFile` | splits the frames of the image (usually after `Blob`) into shared parts: the image becomes the part sheet; `MapFile` saves the descriptor, with the original rectangle of every frame when the previous step was `Blob` |
 | `FramePartsRebuild` | `MapFile` | the image is a part sheet: rebuilds the frames described by `MapFile` |
 | `Save` | `File`, `Format` (`Auto`, `Png`, `Bmp`, `Jpg`, `IndexedBmp`), `Quality` | saves the current image |
 | `ExportText` | `File`, `Format` (`Auto`, `Text`, `Ansi`, `C64Screen`) | writes the text screen of the last text transformation (AsciiArt, C64 text modes) |

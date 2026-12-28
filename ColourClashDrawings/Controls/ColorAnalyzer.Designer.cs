@@ -132,6 +132,9 @@
             chkBlobPacked = new CheckBox();
             btnBlobRepack = new Button();
             btnFrameParts = new Button();
+            lblPartsMinSize = new Label();
+            numPartsMinH = new NumericUpDown();
+            numPartsMinW = new NumericUpDown();
             btnBlobSaveFrames = new Button();
             label21 = new Label();
             btnProcessBlob = new Button();
@@ -243,6 +246,8 @@
             ((System.ComponentModel.ISupportInitialize)numBlobMinH).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMinA).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMinW).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)numPartsMinH).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)numPartsMinW).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numBlobThreshold).BeginInit();
             ((System.ComponentModel.ISupportInitialize)splitMainB_C).BeginInit();
             splitMainB_C.Panel1.SuspendLayout();
@@ -1341,6 +1346,9 @@
             groupBox1.Controls.Add(chkBlobPacked);
             groupBox1.Controls.Add(btnBlobRepack);
             groupBox1.Controls.Add(btnFrameParts);
+            groupBox1.Controls.Add(lblPartsMinSize);
+            groupBox1.Controls.Add(numPartsMinH);
+            groupBox1.Controls.Add(numPartsMinW);
             groupBox1.Controls.Add(btnBlobSaveFrames);
             groupBox1.Controls.Add(label21);
             groupBox1.Controls.Add(btnProcessBlob);
@@ -1391,13 +1399,42 @@
             // btnFrameParts
             // 
             btnFrameParts.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            btnFrameParts.Location = new Point(10, 510);
+            btnFrameParts.Location = new Point(158, 510);
             btnFrameParts.Name = "btnFrameParts";
-            btnFrameParts.Size = new Size(285, 38);
+            btnFrameParts.Size = new Size(137, 38);
             btnFrameParts.TabIndex = 24;
             btnFrameParts.Text = "Frame Parts";
             btnFrameParts.UseVisualStyleBackColor = true;
             btnFrameParts.Click += btnFrameParts_Click;
+            // 
+            // lblPartsMinSize
+            // 
+            lblPartsMinSize.AutoSize = true;
+            lblPartsMinSize.Location = new Point(6, 520);
+            lblPartsMinSize.Name = "lblPartsMinSize";
+            lblPartsMinSize.Size = new Size(50, 15);
+            lblPartsMinSize.TabIndex = 25;
+            lblPartsMinSize.Text = "Min H/W";
+            // 
+            // numPartsMinH
+            // 
+            numPartsMinH.Location = new Point(60, 517);
+            numPartsMinH.Maximum = new decimal(new int[] { 512, 0, 0, 0 });
+            numPartsMinH.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            numPartsMinH.Name = "numPartsMinH";
+            numPartsMinH.Size = new Size(45, 23);
+            numPartsMinH.TabIndex = 26;
+            numPartsMinH.Value = new decimal(new int[] { 8, 0, 0, 0 });
+            // 
+            // numPartsMinW
+            // 
+            numPartsMinW.Location = new Point(108, 517);
+            numPartsMinW.Maximum = new decimal(new int[] { 512, 0, 0, 0 });
+            numPartsMinW.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            numPartsMinW.Name = "numPartsMinW";
+            numPartsMinW.Size = new Size(45, 23);
+            numPartsMinW.TabIndex = 27;
+            numPartsMinW.Value = new decimal(new int[] { 8, 0, 0, 0 });
             // 
             // chkBlobPacked
             // 
@@ -2007,6 +2044,8 @@
             ((System.ComponentModel.ISupportInitialize)numBlobMinH).EndInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMinA).EndInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMinW).EndInit();
+            ((System.ComponentModel.ISupportInitialize)numPartsMinH).EndInit();
+            ((System.ComponentModel.ISupportInitialize)numPartsMinW).EndInit();
             ((System.ComponentModel.ISupportInitialize)numBlobThreshold).EndInit();
             splitMainB_C.Panel1.ResumeLayout(false);
             splitMainB_C.Panel2.ResumeLayout(false);
@@ -2187,6 +2226,9 @@
         private Button btnReduceColorsHercules;
         private Button btnBlobRepack;
         private Button btnFrameParts;
+        private Label lblPartsMinSize;
+        private NumericUpDown numPartsMinH;
+        private NumericUpDown numPartsMinW;
         private Button btnBlobSaveFrames;
         private CheckBox chkBlobInvertSelection;
         private CheckBox chkBlobPacked;

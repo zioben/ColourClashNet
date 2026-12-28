@@ -115,8 +115,8 @@ namespace XUnitTester
             Assert.NotNull(result);
             Assert.Equal(0, result!.Error);
             AssertSameFrames(stack, result.Rebuilt);
-            // Bands: the rows with the arm are a second version of those torso rows
-            long ideal = 20 * 16 + 20 * 14 + 5 * 4 + (strategy == FramePartsStrategy.Bands ? 4 * 20 : 0);
+            // Bands: the torso with the arm is a second torso (its rows above and below the arm are thinner than MinBandHeight)
+            long ideal = 20 * 16 + 20 * 14 + 5 * 4 + (strategy == FramePartsStrategy.Bands ? 20 * 16 : 0);
             Assert.True(result.Map.PartPixels <= ideal * 1.25, $"stored {result.Map.PartPixels} pixels, ideal {ideal}");
         }
 
@@ -145,6 +145,26 @@ namespace XUnitTester
             }
             // 2 torsos and 2 legs
             Assert.Equal(4, result.Map.Parts.Count);
+            // No band is thinner than MinBandHeight
+            Assert.All(result.Map.Parts, p => Assert.True(p.Rect.Height >= options.MinBandHeight));
+        }
+
+        [Fact]
+        public void MinBandSize_KeepsThinBandsOut()
+        {
+            var torsos = new[] { Block(20, 16, 51), Block(20, 16, 52) };
+            var legs = new[] { Block(20, 14, 53), Block(20, 14, 54) };
+            var stack = Stack((from t in torsos from l in legs select (t, l, 0, (int[,]?)null)).ToList());
+
+            // Torso and legs are 20 columns wide: with MinBandWidth 21 nothing is shared, every frame is one residual band
+            var narrow = FramePartsDecomposer.Process(stack, options with { MinBandWidth = 21 }, token: TestContext.Current.CancellationToken)!;
+            Assert.All(narrow.Map.Parts, p => Assert.True(p.Residual));
+            Assert.Equal(4, narrow.Map.Parts.Count);
+            // The legs are 14 rows high: with MinBandHeight 15 only bands of 15 rows or more are shared
+            var tall = FramePartsDecomposer.Process(stack, options with { MinBandHeight = 15 }, token: TestContext.Current.CancellationToken)!;
+            Assert.All(tall.Map.Parts.Where(p => !p.Residual), p => Assert.True(p.Rect.Height >= 15));
+            Assert.Equal(0, tall.Error);
+            AssertSameFrames(stack, tall.Rebuilt);
         }
 
         [Theory]
@@ -188,6 +208,7 @@ namespace XUnitTester
         {
             Assert.NotEmpty(new FramePartsOptions { MinPartArea = 0 }.Validate());
             Assert.NotEmpty(new FramePartsOptions { MinBandHeight = 0 }.Validate());
+            Assert.NotEmpty(new FramePartsOptions { MinBandWidth = 0 }.Validate());
             Assert.NotEmpty(new FramePartsOptions { Passes = 0 }.Validate());
             Assert.NotEmpty(new FramePartsOptions { MaxKeyOccurrences = 1 }.Validate());
             Assert.Empty(new FramePartsOptions().Validate());
