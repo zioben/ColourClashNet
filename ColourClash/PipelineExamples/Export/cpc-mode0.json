@@ -1,4 +1,4 @@
-// Amstrad CPC mode 0: .scr with AMSDOS header and sjasmplus data (exports); BASIC and sjasmplus viewers.
+// Amstrad CPC mode 0: .scr with AMSDOS header and sjasmplus data (exports); BASIC viewer on a .dsk (RUN"DISC) and sjasmplus viewer.
 {
   "Version": 1,
   "Name": "Amstrad CPC exports",
@@ -8,7 +8,7 @@
     { "$type": "Crop", "X": 0, "Y": 140, "Width": 320, "Height": 200 },
     { "$type": "Transform", "Options": { "$type": "Cpc", "VideoMode": "Mode0" } },
     { "$type": "Export", "Format": "Cpc.Scr", "File": "output/cpc/photo.scr" },
-    { "$type": "Viewer", "Format": "Cpc.Basic", "File": "output/cpc/loader.bas", "Options": { "DataFile": "photo.scr" } },
+    { "$type": "Viewer", "Format": "Cpc.Basic", "File": "output/cpc/photo-viewer.dsk" },
     { "$type": "Export", "Format": "Cpc.Sjasm", "File": "output/cpc/photo.asm" },
     { "$type": "Viewer", "Format": "Cpc.Sjasm", "File": "output/cpc/photo-viewer.asm" }
   ]

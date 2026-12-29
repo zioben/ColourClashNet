@@ -625,8 +625,8 @@ An export writes **data only**; the programs that show the data are the [viewers
 A viewer is a program that shows the exported data. Viewers are kept apart from the exports (namespace
 `ColourClashNet.Export.Viewers`, `ViewerRegistry`, pipeline step `Viewer`, menu **Export > Viewers**): each one names the
 export format of the data it reads, and the viewer step writes only the program, except where noted "(included)": the
-ZX Spectrum BASIC viewer writes a tape, the C64 BASIC loaders a `.d64` disk and the Amiga boot disk viewer an `.adf`, each
-with the program and the data, ready to load in an emulator.
+ZX Spectrum BASIC viewer writes a tape, the C64 BASIC loaders a `.d64` disk, the CPC BASIC loader a `.dsk` disk and the Amiga boot disk viewer
+an `.adf`, each with the program and the data, ready to load in an emulator.
 Assembly viewers for every platform, BASIC viewers for the 8 bit machines, and a bootable disk for the Amiga.
 
 | Id | Language | Data (export) | What it does |
@@ -642,7 +642,7 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines, and a
 | `Zx.Sjasm` | sjasmplus | `Zx.Sjasm` | includes the data, copies it to $4000, writes a `.sna` |
 | `Zx.Basic` | Sinclair BASIC | (included) | tape ready for `LOAD ""`: BASIC program (autostart) with `LOAD "" SCREEN$`, then the screen; `.bas` listing |
 | `Cpc.Sjasm` | sjasmplus | `Cpc.Sjasm` | includes the data; firmware calls for mode, inks and border; `SAVEBIN` for &4000 |
-| `Cpc.Basic` | Locomotive BASIC | `Cpc.Scr` | `MODE`, `INK`, `BORDER`, `LOAD "NAME.SCR",&C000` |
+| `Cpc.Basic` | Locomotive BASIC | (included) | disk (`.dsk`, AMSDOS DATA format) ready for `RUN"DISC`: the ASCII loader `DISC.BAS` with `MODE`, `INK`, `BORDER`, `LOAD"SCREEN.SCR",&C000`, then the screen; `.bas` listing |
 
 - `DataFile` names the data file (default: the viewer file name without `-viewer`, with the extension of the data format);
   `Name` the labels of the data source (default: the data file name, as the export does).
@@ -650,7 +650,8 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines, and a
   the AGA data (4x fetch) and the Atari ST viewer with **vasm** (`vasmm68k_mot`, `-Fhunkexe` / `-Ftos -devpac`), the C64
   viewers with **ACME**; every program is checked to hold the exported data (bitplanes, screen, palette).
   The tests find the assemblers through `VASM_M68K` / `ACME` or the PATH and are skipped without them; the CI builds both
-  from source. Not checked: the sjasmplus sources.
+  from source. Not checked: the sjasmplus sources. Run on emulators: the ZX Spectrum tape, the C64 BASIC bitmap
+  viewer and the CPC BASIC disk (MAME `cpc6128`); no viewer has been run on a real machine.
 - **Amiga boot disk** (`AmigaDisk`): the boot block source is in `AmigaDisk.BootSource` and its bytes in
   `AmigaDisk.BootCode` (`TestAssemblers` assembles the source with vasm and compares them). Tried in FS-UAE (A500 with the
   free AROS Kickstart replacement): HAM6, EHB, 32 colors and line palettes, then the mouse button and the AROS shell.

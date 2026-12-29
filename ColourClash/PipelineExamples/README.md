@@ -81,7 +81,7 @@ The `Export` steps write the data, the `Viewer` steps the programs that show the
 | `amiga-aga-256.json` | Amiga AGA 256 colors: IFF ILBM, interleaved bitplanes, AsmOne data for the 4x fetch mode; AsmOne viewer and bootable `.adf` disk |
 | `atari-st.json` | Atari ST low resolution: Degas, Degas Elite, NEOchrome, raw, Devpac data; Devpac viewer |
 | `zx-spectrum.json` | ZX Spectrum: `.scr`, tape, sjasmplus data; sjasmplus viewer and BASIC loader tape |
-| `cpc-mode0.json` | Amstrad CPC mode 0: `.scr` with AMSDOS header, sjasmplus data; BASIC and sjasmplus viewers |
+| `cpc-mode0.json` | Amstrad CPC mode 0: `.scr` with AMSDOS header, sjasmplus data; BASIC viewer on a `.dsk` (`RUN"DISC`), sjasmplus viewer |
 | `source-code.json` | C (packed pixels), C++ (rows), C# (RGB565), Python (rows of bytes), XPM |
 
 ### Blob processing
