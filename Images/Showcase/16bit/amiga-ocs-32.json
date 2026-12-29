@@ -1,0 +1,14 @@
+// Amiga OCS, 32 of 4096 colors
+{
+  "Version": 1,
+  "Name": "Showcase: Amiga OCS, 32 of 4096 colors",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim21.png" },
+    { "$type": "Resize", "Width": 0, "Height": 256, "Mode": "Average" },
+    { "$type": "Crop", "X": 32, "Y": 0, "Width": 320, "Height": 256 },
+    { "$type": "Transform", "Label": "OCS color space", "Options": { "$type": "Quantization", "Mode": "RGB444" } },
+    { "$type": "Transform", "Label": "32 colors", "Options": { "$type": "Clustering", "MaxColors": 32, "Dithering": { "DitheringType": "FloydSteinberg" } } },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Nearest" },
+    { "$type": "Save", "File": "amiga-ocs-32.png" }
+  ]
+}

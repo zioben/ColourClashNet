@@ -1,0 +1,13 @@
+// Commodore 64 multicolor bitmap, 4 colors per 4x8 cell, Pepto palette
+{
+  "Version": 1,
+  "Name": "Showcase: Commodore 64 multicolor bitmap, 4 colors per 4x8 cell, Pepto palette",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim23.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 6, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Options": { "$type": "C64", "VideoMode": "Multicolor", "ReferencePalette": "Pepto", "Dithering": { "DitheringType": "FloydSteinberg", "DitheringStrength": 0.6 } } },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Nearest" },
+    { "$type": "Save", "File": "c64-multicolor.png" }
+  ]
+}

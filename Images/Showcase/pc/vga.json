@@ -1,0 +1,13 @@
+// VGA mode 13h, 256 of 262144 colors
+{
+  "Version": 1,
+  "Name": "Showcase: VGA mode 13h, 256 of 262144 colors",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim14.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 6, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Options": { "$type": "Vga" } },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Nearest" },
+    { "$type": "Save", "File": "vga.png" }
+  ]
+}

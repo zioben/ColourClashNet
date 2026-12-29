@@ -4,7 +4,38 @@
 A .NET 10 toolkit to convert modern images into pictures displayable by retro computers and consoles,
 using color quantization, palette reduction, hardware specific video mode emulation and dithering.
 
-![Alt text](./Images/Readme/ColourClash.jpg?raw=true)
+![The same picture converted for ZX Spectrum, Amstrad CPC, Commodore 64, Amiga and IBM EGA](./Images/Showcase/banner.png)
+
+## Showcase
+Every picture below is a real result of the tool, made by the JSON pipelines in [`Images/Showcase`](./Images/Showcase)
+from three pictures of the Kodak test suite. Pixels are enlarged 2x (Hercules 1x); no manual retouching.
+
+### 8 bit computers
+| | | |
+|-|-|-|
+|**Original**<br><img src="./Images/Showcase/8bit/original.png" alt="Original">|**Commodore 64 multicolor**<br><img src="./Images/Showcase/8bit/c64-multicolor.png" alt="Commodore 64 multicolor">|**Commodore 64 FLI**<br><img src="./Images/Showcase/8bit/c64-fli.png" alt="Commodore 64 FLI">|
+|**ZX Spectrum**<br><img src="./Images/Showcase/8bit/zx-spectrum.png" alt="ZX Spectrum">|**Amstrad CPC mode 0**<br><img src="./Images/Showcase/8bit/cpc-mode0.png" alt="Amstrad CPC mode 0">|**Commodore 64 PETSCII text**<br><img src="./Images/Showcase/8bit/c64-petscii.png" alt="Commodore 64 PETSCII text">|
+
+### 16 bit computers
+| | | |
+|-|-|-|
+|**Original**<br><img src="./Images/Showcase/16bit/original.png" alt="Original">|**Amiga OCS, 32 colors**<br><img src="./Images/Showcase/16bit/amiga-ocs-32.png" alt="Amiga OCS, 32 colors">|**Amiga Extra Half-Brite**<br><img src="./Images/Showcase/16bit/amiga-ehb.png" alt="Amiga Extra Half-Brite">|
+|**Amiga HAM6**<br><img src="./Images/Showcase/16bit/amiga-ham6.png" alt="Amiga HAM6">|**Amiga OCS + copper**<br><img src="./Images/Showcase/16bit/amiga-copper.png" alt="Amiga OCS + copper">|**Amiga AGA HAM8**<br><img src="./Images/Showcase/16bit/amiga-ham8.png" alt="Amiga AGA HAM8">|
+|**Atari ST, 16 of 512**<br><img src="./Images/Showcase/16bit/atari-st.png" alt="Atari ST, 16 of 512">|**Atari STE, 16 of 4096**<br><img src="./Images/Showcase/16bit/atari-ste.png" alt="Atari STE, 16 of 4096">|**Amiga AGA, 256 colors**<br><img src="./Images/Showcase/16bit/amiga-aga-256.png" alt="Amiga AGA, 256 colors">|
+
+### IBM PC compatibles
+| | | |
+|-|-|-|
+|**Original**<br><img src="./Images/Showcase/pc/original.png" alt="Original">|**Hercules**<br><img src="./Images/Showcase/pc/hercules.png" alt="Hercules">|**CGA mode 4**<br><img src="./Images/Showcase/pc/cga.png" alt="CGA mode 4">|
+|**CGA composite**<br><img src="./Images/Showcase/pc/cga-composite.png" alt="CGA composite">|**EGA**<br><img src="./Images/Showcase/pc/ega.png" alt="EGA">|**VGA mode 13h**<br><img src="./Images/Showcase/pc/vga.png" alt="VGA mode 13h">|
+
+To make them again, from the repository folder (the banner is composed by `Images/Showcase/make_banner.py`):
+```bash
+dotnet run --project ColourClash/ColourClash.csproj -- run Images/Showcase
+```
+
+### The application
+![The ColourClashNet application](./Images/Readme/ColourClash.jpg?raw=true)
 
 ## Purposes
 These tools can be used to:

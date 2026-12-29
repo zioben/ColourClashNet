@@ -1,0 +1,13 @@
+// Amiga Extra Half-Brite, 64 colors
+{
+  "Version": 1,
+  "Name": "Showcase: Amiga Extra Half-Brite, 64 colors",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim21.png" },
+    { "$type": "Resize", "Width": 0, "Height": 256, "Mode": "Average" },
+    { "$type": "Crop", "X": 32, "Y": 0, "Width": 320, "Height": 256 },
+    { "$type": "Transform", "Options": { "$type": "Amiga", "VideoMode": "ExtraHalfBright", "Dithering": { "DitheringType": "FloydSteinberg" } } },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Nearest" },
+    { "$type": "Save", "File": "amiga-ehb.png" }
+  ]
+}

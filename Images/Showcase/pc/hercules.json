@@ -1,0 +1,12 @@
+// Hercules, 720x348 monochrome
+{
+  "Version": 1,
+  "Name": "Showcase: Hercules, 720x348 monochrome",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim14.png" },
+    { "$type": "Resize", "Width": 720, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 66, "Width": 720, "Height": 348 },
+    { "$type": "Transform", "Options": { "$type": "Hercules", "Dithering": { "DitheringType": "FloydSteinberg" } } },
+    { "$type": "Save", "File": "hercules.png" }
+  ]
+}

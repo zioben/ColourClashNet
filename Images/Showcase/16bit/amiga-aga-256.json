@@ -1,0 +1,13 @@
+// Amiga AGA, 256 of 16 million colors
+{
+  "Version": 1,
+  "Name": "Showcase: Amiga AGA, 256 of 16 million colors",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim21.png" },
+    { "$type": "Resize", "Width": 0, "Height": 256, "Mode": "Average" },
+    { "$type": "Crop", "X": 32, "Y": 0, "Width": 320, "Height": 256 },
+    { "$type": "Transform", "Options": { "$type": "Clustering", "MaxColors": 256, "TrainingLoops": 4, "Dithering": { "DitheringType": "FloydSteinberg", "DitheringStrength": 0.5 } } },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Nearest" },
+    { "$type": "Save", "File": "amiga-aga-256.png" }
+  ]
+}
