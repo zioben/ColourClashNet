@@ -15,6 +15,7 @@ and exports of machine data and source code with separate viewers. See `README.m
 | `ColourClashSupport` | net10.0 | logging (`LogMan`) |
 | `ColourClashDrawings` | net10.0-windows | WinForms controls (`BitmapRender`, `ColorAnalyzer`) |
 | `ColourClashNet` | net10.0-windows | main application |
+| `ModuleTester` | net10.0-windows | manual test bench for every transformation |
 | `ColourClash` | net10.0 | command line tool, example pipelines in `PipelineExamples/` |
 | `XUnitTester` | net10.0-windows | xUnit v3 tests (self-hosted executable) |
 

@@ -193,7 +193,9 @@ and odd widths are padded to an even number of columns.
 
 ## To do
 - Sprites and sprite overlays (set aside for now).
-- The viewers have not been run on real machines or emulators, and the sjasmplus sources are not assembled by the tests.
+- The viewers have been run on emulators only (ZX Spectrum tape, C64 BASIC bitmap disk, CPC BASIC disk in MAME, Amiga
+  boot disk on OCS and AGA in FS-UAE and WinUAE), never on real machines; the AsmOne, Devpac, ACME and sjasmplus viewers
+  have not been run, and the sjasmplus sources are not assembled by the tests.
 - Hardware details written from memory (some palettes and layouts) are still to be checked against references.
 
 
@@ -682,18 +684,20 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines, and a
   viewers with **ACME**; every program is checked to hold the exported data (bitplanes, screen, palette).
   The tests find the assemblers through `VASM_M68K` / `ACME` or the PATH and are skipped without them; the CI builds both
   from source. Not checked: the sjasmplus sources. Run on emulators: the ZX Spectrum tape, the C64 BASIC bitmap
-  viewer and the CPC BASIC disk (MAME `cpc6128`); no viewer has been run on a real machine.
+  viewer, the CPC BASIC disk (MAME `cpc6128`) and the Amiga boot disk (FS-UAE, WinUAE); no viewer has been run on a
+  real machine.
 - **Amiga boot disk** (`AmigaDisk`): the boot block source is in `AmigaDisk.BootSource` and its bytes in
   `AmigaDisk.BootCode` (`TestAssemblers` assembles the source with vasm and compares them). Tried in FS-UAE (A500 with the
   free AROS Kickstart replacement): HAM6, EHB, 32 colors and line palettes, then the mouse button and the AROS shell.
-  On an A1200 (AGA): 256 colors, 64 colors and HAM8 with the 24 bit palette (every captured color is a palette
-  color), HAM6, then the mouse button and the AROS shell. Not tried with a Commodore Kickstart or on a real Amiga.
+  On an A1200 (AGA, FS-UAE with AROS): 256 colors, 64 colors and HAM8 with the 24 bit palette (every captured color is
+  a palette color), HAM6, then the mouse button and the AROS shell. An AGA boot disk was also shown by WinUAE on an
+  A1200 configuration. Not tried on a real Amiga.
 - **AGA in the Amiga viewers**: lores with the 1x fetch (`FMODE` = 0) whatever the alignment of the data; 7-8 planes set
   `BPLCON0` BPU3, 6 planes without EHB set `BPLCON2` KILLEHB, the palette goes in banks of 32 colors through `BPLCON3`
   (high nibbles, then low nibbles with LOCT). Every copper list also writes `BPLCON3`, `BPLCON4` and `FMODE` with the
   OCS/ECS values, which OCS ignores. Line palettes stay OCS/ECS only. The register values were written from memory and
-  checked in FS-UAE only (to verify on a real AGA Amiga). The AsmOne viewer was checked with the GNU assembler (code part
-  only), not with AsmOne or vasm.
+  checked in FS-UAE and WinUAE only (to verify on a real AGA Amiga). The AsmOne viewer was checked with the GNU assembler
+  (code part only), not with AsmOne or vasm.
 
 ### Logging
 `LogMan` (project `ColourClashSupport`) writes every message to `System.Diagnostics.Trace`, to a rolling NLog file

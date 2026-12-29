@@ -289,6 +289,7 @@ Each phase ends with tests, example pipelines (folder `PipelineExamples/Export`)
   (no assembler available in the build environment), real machines and emulators.
 - Not done: sprites (paused), Art Studio (layout to be checked against a reference file), other assembler dialects,
   `.prg` / `.tap` / `.sna` written directly, assembler checks in the CI, AGA viewer (the AsmOne viewer is OCS/ECS).
+  Several of these were done later: see "Viewers on disk and AGA" below.
 
 ## Viewers and Atari ST (second iteration)
 
@@ -302,3 +303,16 @@ Each phase ends with tests, example pipelines (folder `PipelineExamples/Export`)
 - Atari ST: `AtariStScreen` (low, medium, high), Degas, Degas Elite (PackBits per line and plane), NEOchrome, raw,
   Devpac data and a GEMDOS viewer; ST or STE palette words.
 
+## Viewers on disk and AGA (third iteration)
+
+- The BASIC viewers write one file ready for an emulator, with the program and the data: ZX Spectrum tape (`Zx.Basic`),
+  C64 `.d64` disk (`C64.Basic`, `C64Text.Basic`), Amstrad CPC `.dsk` disk (`Cpc.Basic`).
+- Amiga boot disk (`Amiga.Adf`): a bootable `.adf` whose 68000 boot block reads the copper list and the bitplanes and
+  shows them, no assembler needed; also a valid empty OFS volume.
+- AGA in the Amiga viewers (boot disk and AsmOne): 64-256 colors, HAM8, 24 bit palette in banks through `BPLCON3`, 1x
+  fetch; every copper list writes `BPLCON3`, `BPLCON4` and `FMODE` with the OCS/ECS values. The AsmOne viewer uses
+  `LoadView` so it also runs from an AGA Workbench.
+- The CI builds vasm only when its release can be downloaded (its distribution changed in December 2026), so the vasm
+  tests may be skipped there.
+- Run on emulators: ZX tape, C64 bitmap disk, CPC disk (MAME), Amiga boot disk (FS-UAE A500 / A1200 with AROS, WinUAE
+  A1200). Not run: the assembly viewers; not tried on real machines.
