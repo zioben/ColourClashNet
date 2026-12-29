@@ -148,6 +148,39 @@ namespace XUnitTester
             Assert.Equal(3, all[empty.Length + 3]);           // second file: code (the screen)
         }
 
+        // ---------------------------------------------------------------- Amstrad CPC
+
+        [Fact]
+        public void Cpc_BasicViewer_WritesOneDisk()
+        {
+            var random = new Random(5);
+            var screen = new CpcScreen(0);
+            random.NextBytes(screen.Data);
+
+            // The disk holds the ASCII loader DISC.BAS (RUN"DISC) and SCREEN.SCR with its AMSDOS header
+            var viewer = ViewerRegistry.Find("Cpc.Basic")!;
+            Assert.Null(viewer.DataFormatId);
+            Assert.Equal(".dsk", viewer.Extension);
+            var files = viewer.Write(screen, new ViewerOptions(), "out/photo-viewer.dsk", "");
+            var disk = files.Single(f => f.Suffix.Length == 0).Content;
+            Assert.Equal(CpcDisk.ImageSize, disk.Length);
+            Assert.Equal("MV - CPCEMU Disk-File\r\nDisk-Info\r\n", Encoding.ASCII.GetString(disk, 0, 34));
+            var listing = Encoding.ASCII.GetString(files.Single(f => f.Suffix == ".bas").Content);
+            Assert.Contains("LOAD\"SCREEN.SCR\",&C000", listing);
+
+            var content = CpcDisk.ReadFiles(disk);
+            Assert.Equal(new[] { "DISC.BAS", "SCREEN.SCR" }, content.Select(f => f.Name));
+            var loader = Encoding.ASCII.GetString(content[0].Content);
+            Assert.StartsWith(listing.Replace("\n", "\r\n") + "\u001A", loader);
+            var scr = screen.ToAmsdosScr("SCREEN.SCR");
+            Assert.Equal(scr, content[1].Content.Take(scr.Length));
+            Assert.Equal(17, content[1].Blocks);              // 128 + 16384 bytes in 1 KB blocks
+
+            Assert.Equal("PHOTO-RO.SCR", CpcDisk.FileName("photo [roi].scr"));
+            Assert.Equal("PICTURE", CpcDisk.FileName(""));
+            Assert.Throws<ArgumentException>(() => CpcDisk.Build(Enumerable.Range(0, 12).Select(i => ($"F{i}", new byte[16384])).ToList()));
+        }
+
         // ---------------------------------------------------------------- Viewers
 
         [Fact]

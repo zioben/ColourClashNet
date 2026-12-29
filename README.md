@@ -641,7 +641,7 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
 | `Zx.Sjasm` | sjasmplus | `Zx.Sjasm` | includes the data, copies it to $4000, writes a `.sna` |
 | `Zx.Basic` | Sinclair BASIC | (included) | tape ready for `LOAD ""`: BASIC program (autostart) with `LOAD "" SCREEN$`, then the screen; `.bas` listing |
 | `Cpc.Sjasm` | sjasmplus | `Cpc.Sjasm` | includes the data; firmware calls for mode, inks and border; `SAVEBIN` for &4000 |
-| `Cpc.Basic` | Locomotive BASIC | `Cpc.Scr` | `MODE`, `INK`, `BORDER`, `LOAD "NAME.SCR",&C000` |
+| `Cpc.Basic` | Locomotive BASIC | (included) | disk (`.dsk`, AMSDOS DATA format) ready for `RUN"DISC`: the ASCII loader `DISC.BAS` with `MODE`, `INK`, `BORDER`, `LOAD"SCREEN.SCR",&C000`, then the screen; `.bas` listing |
 
 - `DataFile` names the data file (default: the viewer file name without `-viewer`, with the extension of the data format);
   `Name` the labels of the data source (default: the data file name, as the export does).
@@ -649,7 +649,8 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
   the AGA data (4x fetch) and the Atari ST viewer with **vasm** (`vasmm68k_mot`, `-Fhunkexe` / `-Ftos -devpac`), the C64
   viewers with **ACME**; every program is checked to hold the exported data (bitplanes, screen, palette).
   The tests find the assemblers through `VASM_M68K` / `ACME` or the PATH and are skipped without them; the CI builds both
-  from source. Not checked: the sjasmplus sources, and no viewer has been run on a real machine or an emulator.
+  from source. Not checked: the sjasmplus sources. Run on emulators: the ZX Spectrum tape, the C64 BASIC bitmap
+  viewer and the CPC BASIC disk (MAME `cpc6128`); no viewer has been run on a real machine.
 
 ### Logging
 `LogMan` (project `ColourClashSupport`) writes every message to `System.Diagnostics.Trace`, to a rolling NLog file

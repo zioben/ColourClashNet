@@ -77,6 +77,24 @@ namespace ColourClashNet.Export.Viewers
             return sb.ToString();
         }
 
+        /// <summary>Name of the BASIC loader on the disk of the CPC BASIC viewer: <c>RUN"DISC</c> starts it.</summary>
+        public const string CpcLoaderFile = "DISC.BAS";
+
+        /// <summary>Name of the screen file on the disk of the CPC BASIC viewer.</summary>
+        public const string CpcScreenFile = "SCREEN.SCR";
+
+        /// <summary>
+        /// Disk image (<c>.dsk</c>) of the CPC BASIC viewer: the loader as an ASCII file <see cref="CpcLoaderFile"/>
+        /// (started by <c>RUN"DISC</c>), then the screen with its AMSDOS header as <see cref="CpcScreenFile"/>.
+        /// </summary>
+        /// <param name="border">Border firmware color, -1 = the border of the screen</param>
+        public static byte[] ToBasicViewerDisk(this CpcScreen screen, int border = -1)
+        {
+            var listing = screen.ToBasicLoader(CpcScreenFile, border).Replace("\n", "\r\n");
+            var loader = Encoding.ASCII.GetBytes(listing).Append((byte)0x1A).ToArray();
+            return CpcDisk.Build(new[] { (CpcLoaderFile, loader), (CpcScreenFile, screen.ToAmsdosScr(CpcScreenFile)) });
+        }
+
         /// <summary>
         /// Locomotive BASIC loader of the <c>.scr</c> file: mode, inks, border, then <c>LOAD</c> at &amp;C000.
         /// </summary>
