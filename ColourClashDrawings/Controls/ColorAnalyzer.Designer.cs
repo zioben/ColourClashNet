@@ -128,6 +128,18 @@
             btnReduceColorCPC = new Button();
             tpRevEng = new TabPage();
             groupBox1 = new GroupBox();
+            gbBackgroundTiles = new GroupBox();
+            lblTileSize = new Label();
+            numTileW = new NumericUpDown();
+            numTileH = new NumericUpDown();
+            chkTileFlipX = new CheckBox();
+            chkTileFlipY = new CheckBox();
+            chkTileRotate = new CheckBox();
+            lblTileOffset = new Label();
+            cbTileOffset = new ComboBox();
+            lblTileMaxError = new Label();
+            numTileMaxError = new NumericUpDown();
+            btnBackgroundTiles = new Button();
             chkBlobInvertSelection = new CheckBox();
             chkBlobPacked = new CheckBox();
             btnBlobRepack = new Button();
@@ -240,6 +252,10 @@
             tpMainAmstrad.SuspendLayout();
             tpRevEng.SuspendLayout();
             groupBox1.SuspendLayout();
+            gbBackgroundTiles.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)numTileW).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)numTileH).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)numTileMaxError).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMaxA).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMaxH).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMaxW).BeginInit();
@@ -1331,6 +1347,8 @@
             // 
             // tpRevEng
             // 
+            tpRevEng.AutoScroll = true;
+            tpRevEng.Controls.Add(gbBackgroundTiles);
             tpRevEng.Controls.Add(groupBox1);
             tpRevEng.Location = new Point(4, 24);
             tpRevEng.Name = "tpRevEng";
@@ -1339,6 +1357,137 @@
             tpRevEng.TabIndex = 5;
             tpRevEng.Text = "R.Eng.";
             tpRevEng.UseVisualStyleBackColor = true;
+            // 
+            // gbBackgroundTiles
+            // 
+            gbBackgroundTiles.Controls.Add(lblTileSize);
+            gbBackgroundTiles.Controls.Add(numTileW);
+            gbBackgroundTiles.Controls.Add(numTileH);
+            gbBackgroundTiles.Controls.Add(chkTileFlipX);
+            gbBackgroundTiles.Controls.Add(chkTileFlipY);
+            gbBackgroundTiles.Controls.Add(chkTileRotate);
+            gbBackgroundTiles.Controls.Add(lblTileOffset);
+            gbBackgroundTiles.Controls.Add(cbTileOffset);
+            gbBackgroundTiles.Controls.Add(lblTileMaxError);
+            gbBackgroundTiles.Controls.Add(numTileMaxError);
+            gbBackgroundTiles.Controls.Add(btnBackgroundTiles);
+            gbBackgroundTiles.Location = new Point(6, 562);
+            gbBackgroundTiles.Name = "gbBackgroundTiles";
+            gbBackgroundTiles.Size = new Size(301, 160);
+            gbBackgroundTiles.TabIndex = 1;
+            gbBackgroundTiles.TabStop = false;
+            gbBackgroundTiles.Text = "Background Tiles";
+            // 
+            // lblTileSize
+            // 
+            lblTileSize.AutoSize = true;
+            lblTileSize.Location = new Point(6, 25);
+            lblTileSize.Name = "lblTileSize";
+            lblTileSize.Size = new Size(50, 15);
+            lblTileSize.TabIndex = 0;
+            lblTileSize.Text = "Tile W/H";
+            // 
+            // numTileW
+            // 
+            numTileW.Location = new Point(103, 22);
+            numTileW.Maximum = new decimal(new int[] { 256, 0, 0, 0 });
+            numTileW.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            numTileW.Name = "numTileW";
+            numTileW.Size = new Size(60, 23);
+            numTileW.TabIndex = 1;
+            numTileW.Value = new decimal(new int[] { 16, 0, 0, 0 });
+            // 
+            // numTileH
+            // 
+            numTileH.Location = new Point(169, 22);
+            numTileH.Maximum = new decimal(new int[] { 256, 0, 0, 0 });
+            numTileH.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            numTileH.Name = "numTileH";
+            numTileH.Size = new Size(60, 23);
+            numTileH.TabIndex = 2;
+            numTileH.Value = new decimal(new int[] { 16, 0, 0, 0 });
+            // 
+            // chkTileFlipX
+            // 
+            chkTileFlipX.AutoSize = true;
+            chkTileFlipX.Checked = true;
+            chkTileFlipX.CheckState = CheckState.Checked;
+            chkTileFlipX.Location = new Point(10, 53);
+            chkTileFlipX.Name = "chkTileFlipX";
+            chkTileFlipX.Size = new Size(60, 19);
+            chkTileFlipX.TabIndex = 3;
+            chkTileFlipX.Text = "Flip X";
+            chkTileFlipX.UseVisualStyleBackColor = true;
+            // 
+            // chkTileFlipY
+            // 
+            chkTileFlipY.AutoSize = true;
+            chkTileFlipY.Checked = true;
+            chkTileFlipY.CheckState = CheckState.Checked;
+            chkTileFlipY.Location = new Point(80, 53);
+            chkTileFlipY.Name = "chkTileFlipY";
+            chkTileFlipY.Size = new Size(60, 19);
+            chkTileFlipY.TabIndex = 4;
+            chkTileFlipY.Text = "Flip Y";
+            chkTileFlipY.UseVisualStyleBackColor = true;
+            // 
+            // chkTileRotate
+            // 
+            chkTileRotate.AutoSize = true;
+            chkTileRotate.Location = new Point(150, 53);
+            chkTileRotate.Name = "chkTileRotate";
+            chkTileRotate.Size = new Size(65, 19);
+            chkTileRotate.TabIndex = 5;
+            chkTileRotate.Text = "Rotate";
+            chkTileRotate.UseVisualStyleBackColor = true;
+            // 
+            // lblTileOffset
+            // 
+            lblTileOffset.AutoSize = true;
+            lblTileOffset.Location = new Point(6, 83);
+            lblTileOffset.Name = "lblTileOffset";
+            lblTileOffset.Size = new Size(39, 15);
+            lblTileOffset.TabIndex = 6;
+            lblTileOffset.Text = "Offset";
+            // 
+            // cbTileOffset
+            // 
+            cbTileOffset.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbTileOffset.FormattingEnabled = true;
+            cbTileOffset.Location = new Point(103, 80);
+            cbTileOffset.Name = "cbTileOffset";
+            cbTileOffset.Size = new Size(70, 23);
+            cbTileOffset.TabIndex = 7;
+            // 
+            // lblTileMaxError
+            // 
+            lblTileMaxError.AutoSize = true;
+            lblTileMaxError.Location = new Point(180, 83);
+            lblTileMaxError.Name = "lblTileMaxError";
+            lblTileMaxError.Size = new Size(54, 15);
+            lblTileMaxError.TabIndex = 8;
+            lblTileMaxError.Text = "Max error";
+            // 
+            // numTileMaxError
+            // 
+            numTileMaxError.Location = new Point(240, 80);
+            numTileMaxError.Maximum = new decimal(new int[] { 4096, 0, 0, 0 });
+            numTileMaxError.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
+            numTileMaxError.Name = "numTileMaxError";
+            numTileMaxError.Size = new Size(50, 23);
+            numTileMaxError.TabIndex = 9;
+            numTileMaxError.Value = new decimal(new int[] { 0, 0, 0, 0 });
+            // 
+            // btnBackgroundTiles
+            // 
+            btnBackgroundTiles.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            btnBackgroundTiles.Location = new Point(10, 112);
+            btnBackgroundTiles.Name = "btnBackgroundTiles";
+            btnBackgroundTiles.Size = new Size(285, 38);
+            btnBackgroundTiles.TabIndex = 10;
+            btnBackgroundTiles.Text = "Background Tiles";
+            btnBackgroundTiles.UseVisualStyleBackColor = true;
+            btnBackgroundTiles.Click += btnBackgroundTiles_Click;
             // 
             // groupBox1
             // 
@@ -2038,6 +2187,11 @@
             tpRevEng.ResumeLayout(false);
             groupBox1.ResumeLayout(false);
             groupBox1.PerformLayout();
+            gbBackgroundTiles.ResumeLayout(false);
+            gbBackgroundTiles.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)numTileW).EndInit();
+            ((System.ComponentModel.ISupportInitialize)numTileH).EndInit();
+            ((System.ComponentModel.ISupportInitialize)numTileMaxError).EndInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMaxA).EndInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMaxH).EndInit();
             ((System.ComponentModel.ISupportInitialize)numBlobMaxW).EndInit();
@@ -2226,6 +2380,18 @@
         private Button btnReduceColorsHercules;
         private Button btnBlobRepack;
         private Button btnFrameParts;
+        private GroupBox gbBackgroundTiles;
+        private Label lblTileSize;
+        private NumericUpDown numTileW;
+        private NumericUpDown numTileH;
+        private CheckBox chkTileFlipX;
+        private CheckBox chkTileFlipY;
+        private CheckBox chkTileRotate;
+        private Label lblTileOffset;
+        private ComboBox cbTileOffset;
+        private Label lblTileMaxError;
+        private NumericUpDown numTileMaxError;
+        private Button btnBackgroundTiles;
         private Label lblPartsMinSize;
         private NumericUpDown numPartsMinH;
         private NumericUpDown numPartsMinW;

@@ -9,6 +9,7 @@ using ColourClashNet.Imaging;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
 using ColourClashProcessing.Blob;
+using ColourClashProcessing.BackgroundTiles;
 using ColourClashProcessing.FrameParts;
 using System;
 using System.Collections.Concurrent;
@@ -173,6 +174,7 @@ namespace ColourClashNet.Controls
             CreateComboBox(cbAsciiPalette, AsciiPalettes.Keys.ToList());
             CreateComboBox(cbAsciiMetric, Enum.GetNames(typeof(TextErrorMetric)).ToList());
             CreateComboBox(cbBlobConnectionMode, Enum.GetNames(typeof(BlobConnectionModes)).ToList());
+            CreateComboBox(cbTileOffset, Enum.GetNames(typeof(TileOffsetMode)).ToList());
             pbBkgColor.BackColor = System.Drawing.Color.FromArgb(255, ColorDefaults.DefaultBkgColorInt.ToR(), ColorDefaults.DefaultBkgColorInt.ToG(), ColorDefaults.DefaultBkgColorInt.ToB());
             CreateShapeTools();
             CreateTextTools();
@@ -927,6 +929,53 @@ namespace ColourClashNet.Controls
         // Output of the last blob analysis and the last frame parts decomposition, for Save Blobs
         ImageData? blobOutput;
         FramePartsResult? framePartsResult;
+        BackgroundTilesResult? backgroundTilesResult;
+
+        /// <summary>
+        /// Cuts the backgrounds of the source image (its blobs, found with the settings above) into tiles stored once
+        /// and shows the tile sheet.
+        /// </summary>
+        private async void btnBackgroundTiles_Click(object sender, EventArgs e)
+        {
+            string sM = nameof(btnBackgroundTiles_Click);
+            var source = colorManager.DataSourceX;
+            if (source == null)
+            {
+                LogMan.Error(sC, sM, "no source image");
+                return;
+            }
+            var background = ColorManager.Pipeline.Background;
+            var options = new BackgroundTilesOptions
+            {
+                TileWidth = (int)numTileW.Value,
+                TileHeight = (int)numTileH.Value,
+                AllowFlipX = chkTileFlipX.Checked,
+                AllowFlipY = chkTileFlipY.Checked,
+                AllowRotate = chkTileRotate.Checked,
+                MaxTileError = (int)numTileMaxError.Value,
+                OffsetMode = ParseCombo<TileOffsetMode>(cbTileOffset),
+                Threshold = new ThresholdOptions
+                {
+                    BackgroundColors = background.BackgroundColors,
+                    Tolerance = (double)numBlobThreshold.Value,
+                    InvertResults = chkBlobInvertSelection.Checked,
+                },
+                ConnectionMode = ParseCombo<BlobConnectionModes>(cbBlobConnectionMode),
+                MinBlobArea = Math.Max(1, (int)numBlobMinA.Value),
+                BackgroundColor = background.ReplacementColor,
+            };
+            var result = await Task.Run(() => BackgroundTilesDecomposer.Process(source, options));
+            if (result == null)
+            {
+                LogMan.Error(sC, sM, "background tiles decomposition failed");
+                return;
+            }
+            backgroundTilesResult = result;
+            var map = result.Map;
+            LogMan.Message(sC, sM, $"{map.Blobs.Count} backgrounds, {map.UsedCells} cells from {map.Tiles.Count - 1} tiles ({100 * result.StoredRatio:F1}%), error {result.Error}, {result.ProcessingTime:F0} ms");
+            colorManager.InjectOutput(result.TileSheet);
+            RefreshData();
+        }
 
         /// <summary>
         /// Runs the blob analysis again (blobs stacked vertically), splits the frames into shared parts and shows the
@@ -995,6 +1044,7 @@ namespace ColourClashNet.Controls
             var dataOut = await blobManager.ProcessBlobAsync(colorManager.DataSourceX, packed);
             blobOutput = dataOut;
             framePartsResult = null;
+            backgroundTilesResult = null;
             colorManager.InjectOutput(dataOut);
             RefreshData();
         }
@@ -1016,6 +1066,12 @@ namespace ColourClashNet.Controls
                 {
                     ImageTools.SaveImage(framePartsResult.PartSheet, Path.Combine(path, $"{prefix}Parts"), ImageSaveFormat.Png);
                     (framePartsResult.Map with { Image = $"{prefix}Parts.png" }).Save(Path.Combine(path, $"{prefix}Parts.json"));
+                }
+                // Tile sheet and descriptor of the last background tiles decomposition
+                if (backgroundTilesResult != null)
+                {
+                    ImageTools.SaveImage(backgroundTilesResult.TileSheet, Path.Combine(path, $"{prefix}Tiles"), ImageSaveFormat.Png);
+                    (backgroundTilesResult.Map with { Image = $"{prefix}Tiles.png" }).Save(Path.Combine(path, $"{prefix}Tiles.json"));
                 }
             }
         }

@@ -5,6 +5,7 @@ using ColourClashNet.Imaging;
 using ColourClashNet.Imaging.Text;
 using ColourClashNet.Log;
 using ColourClashProcessing.Blob;
+using ColourClashProcessing.BackgroundTiles;
 using ColourClashProcessing.FrameParts;
 using System;
 using System.Collections.Generic;
@@ -199,7 +200,7 @@ namespace ColourClashNet.Pipeline
         // Text screen of the last transformation that produced one, for the ExportText steps
         TextScreen? lastScreen;
 
-        // ROI map of the image made by the last Blob step, for the FrameParts steps
+        // ROI map of the image made by the last Blob step, for the FrameParts and BackgroundTiles steps
         RoiMap? lastRoiMap;
 
         // Options and machine data of the last transformation, for the Export steps (cleared when another step changes the image)
@@ -214,13 +215,13 @@ namespace ColourClashNet.Pipeline
         (ImageData? image, string message, double error) RunStep(PipelineStep step, ImageData? image, CancellationToken token)
         {
             // A step that changes the image makes the machine data of the last transformation obsolete
-            if (step is LoadStep or CropStep or ResizeStep or RoiStep or BlobStep or FramePartsStep or FramePartsRebuildStep)
+            if (step is LoadStep or CropStep or ResizeStep or RoiStep or BlobStep or FramePartsStep or FramePartsRebuildStep or BackgroundTilesStep or BackgroundTilesRebuildStep)
             {
                 lastOptions = null;
                 lastData = null;
             }
             // The ROI map of the blobs is valid only for the image the Blob step made
-            if (step is LoadStep or CropStep or ResizeStep or RoiStep or TransformStep or FramePartsRebuildStep)
+            if (step is LoadStep or CropStep or ResizeStep or RoiStep or TransformStep or FramePartsRebuildStep or BackgroundTilesRebuildStep)
                 lastRoiMap = null;
             if (step is LoadStep load)
             {
@@ -334,6 +335,45 @@ namespace ColourClashNet.Pipeline
                         return rebuilt == null
                             ? (null, $"cannot rebuild the frames: is the image the part sheet of {mapPath}?", double.NaN)
                             : (rebuilt, $"{map.Frames.Count} frames rebuilt from {map.Parts.Count} parts", double.NaN);
+                    }
+                case BackgroundTilesStep tilesStep:
+                    {
+                        var tiles = BackgroundTilesDecomposer.Process(image, tilesStep.Options, lastRoiMap, token);
+                        lastRoiMap = null;
+                        token.ThrowIfCancellationRequested();
+                        if (tiles == null)
+                            return (null, "background tiles decomposition failed: check the background colors", double.NaN);
+                        var map = tiles.Map with { Source = lastSource };
+                        string written = string.Empty;
+                        if (!string.IsNullOrWhiteSpace(tilesStep.MapFile))
+                        {
+                            var mapPath = ResolvePath(tilesStep.MapFile);
+                            if (!map.Save(mapPath))
+                                return (null, $"cannot save the background tiles map to {mapPath}", double.NaN);
+                            written += $", map {mapPath}";
+                        }
+                        if (!string.IsNullOrWhiteSpace(tilesStep.RebuiltFile))
+                        {
+                            var rebuiltPath = ResolvePath(tilesStep.RebuiltFile);
+                            var directory = Path.GetDirectoryName(Path.GetFullPath(rebuiltPath));
+                            if (!string.IsNullOrEmpty(directory))
+                                Directory.CreateDirectory(directory);
+                            if (!ImageTools.SaveImage(tiles.Rebuilt, rebuiltPath, FormatFromExtension(rebuiltPath), 100))
+                                return (null, $"cannot save the rebuilt backgrounds to {rebuiltPath}", double.NaN);
+                            written += $", rebuilt {rebuiltPath}";
+                        }
+                        return (tiles.TileSheet, $"{map.Blobs.Count} backgrounds, {map.UsedCells} cells from {map.Tiles.Count - 1} tiles ({100 * tiles.StoredRatio:F1}%), error {tiles.Error}{written}", double.NaN);
+                    }
+                case BackgroundTilesRebuildStep tilesRebuildStep:
+                    {
+                        var mapPath = ResolvePath(tilesRebuildStep.MapFile);
+                        var map = BackgroundTilesMap.Load(mapPath);
+                        if (map == null)
+                            return (null, $"cannot load the background tiles map {mapPath}", double.NaN);
+                        var rebuilt = BackgroundTilesDecomposer.Rebuild(map, image);
+                        return rebuilt == null
+                            ? (null, $"cannot rebuild the backgrounds: is the image the tile sheet of {mapPath}?", double.NaN)
+                            : (rebuilt, $"{map.Blobs.Count} backgrounds rebuilt from {map.Tiles.Count - 1} tiles", double.NaN);
                     }
                 case TransformStep transformStep:
                     {

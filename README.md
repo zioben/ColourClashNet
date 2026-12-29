@@ -418,6 +418,43 @@ Bands (with the default 8 x 8 minimum) take 0.1-0.6 s per sheet and about 200-40
 a few percent less with thinner slices; regions save a few percent more with many more, smaller parts
 (T. Hawk: 7000 placements). The placements are not counted in "pixels stored". See `docs/FrameParts-plan.md`.
 
+### Background tiles
+Backgrounds are made of repeated pieces (floors, walls, windows, sea): `ColourClashProcessing.BackgroundTiles.BackgroundTilesDecomposer`
+cuts the backgrounds of an image (its blobs, found as in `BlobOptions`) into tiles of a fixed size and stores every
+different tile once (`BackgroundTilesOptions`):
+
+- `TileWidth` x `TileHeight`: any size, default 16x16;
+- `AllowFlipX`, `AllowFlipY` (on), `AllowRotate` (off; 90 degree steps for square tiles, 180 otherwise): a tile drawn
+  mirrored or rotated is the same stored tile;
+- `MaxTileError`: pixels of a cell that may differ from the stored tile (0 = lossless);
+- `OffsetMode`: `Blob` puts every blob on one grid, at the offset (0 to the tile size) that needs the fewest new tiles,
+  and every cell of the grid is a placement (a tile map per blob, with the empty tile where the blob has no pixel);
+  `Tile` keeps the rows of that grid but shifts every tile along its row to reuse stored tiles (dynamic programming:
+  fewer tiles, but not a regular grid, and the tiles may overlap);
+- the pixels outside the blobs are irrelevant: a border cell matches any tile with the same pixels where the blob is,
+  and fills the tile's transparent pixels; blobs smaller than `MinBlobArea` (256) are ignored;
+- tile sheet: tile 0 is always the empty tile, then the tiles in order of first use, `TilesPerRow` (16) per row,
+  `Padding` (0) pixels between them; the source colors are kept.
+
+The result is the tile sheet plus a `BackgroundTilesMap` (JSON): the tiles, every background (rectangle, original
+rectangle from the ROI map, grid origin, columns and rows) and every placement (tile, position, rotation, flips);
+`BackgroundTilesDecomposer.Rebuild` draws the image back, and the decomposition checks it pixel by pixel.
+Application: tab **R.Eng.**, group **Background Tiles** (uses the background colors and the threshold of the blob
+analysis); **Save Blobs** also saves the tile sheet and the JSON.
+
+Measured on a 1666x3272 sheet of 15 arcade backgrounds (184 colors, 5021 non empty 16x16 cells):
+
+| Settings | Tiles stored | Share of the cells | Error |
+|-|-|-|-|
+| no flips, `Blob` offsets | 1909 | 38.0% | 0 |
+| flips, `Blob` offsets (default) | 1785 | 35.6% | 0 |
+| flips and rotations | 1784 | 35.5% | 0 |
+| flips, `Tile` offsets | 1475 | 29.2% | 0 |
+| flips, `MaxTileError` 4 / 16 | 1735 / 1608 | 34.6% / 32.0% | 212 / 3038 pixels |
+| 8x8, flips, `Blob` / `Tile` offsets | 6244 / 5096 | 32.0% / 25.9% | 0 |
+
+About 2 s per sheet. See `docs/BackgroundTiles-plan.md`.
+
 ### Pipelines
 A pipeline is a JSON file with an ordered list of steps; each step works on the image produced by the previous one.
 
@@ -431,6 +468,8 @@ A pipeline is a JSON file with an ordered list of steps; each step works on the 
 | `Blob` | `Options` (background colors, tolerance, connectivity, size filters), `Padding`, `Layout` (`Vertical`, `Packed`), `WidthAlign`, `MaxWidth`, `ExportFolder`, `ExportPrefix`, `RoiFile` | extracts the sprites: the image becomes the sprites stacked or packed; with `ExportFolder` each sprite is saved as PNG together with `{prefix}Blobs.json` (ROI map of the source) and `{prefix}Rois.json` (ROI map of the output image); `RoiFile` saves the latter anywhere |
 | `FrameParts` | `Options` (`Strategy`, `Threshold`, `MinBandHeight`, `MinBandWidth`, `MinPartArea`, `MinResidualPart`, `Passes`, `Layout`, `Padding`, `BackgroundColor` ...), `MapFile`, `RebuiltFile` | splits the frames of the image (usually after `Blob`) into shared parts: the image becomes the part sheet; `MapFile` saves the descriptor, with the original rectangle of every frame when the previous step was `Blob` |
 | `FramePartsRebuild` | `MapFile` | the image is a part sheet: rebuilds the frames described by `MapFile` |
+| `BackgroundTiles` | `Options` (`TileWidth`, `TileHeight`, `AllowFlipX`, `AllowFlipY`, `AllowRotate`, `MaxTileError`, `OffsetMode`, `Threshold`, `MinBlobArea`, `TilesPerRow`, `Padding`, `BackgroundColor` ...), `MapFile`, `RebuiltFile` | cuts the backgrounds (blobs) of the image into tiles stored once: the image becomes the tile sheet; `MapFile` saves the descriptor, with the original rectangle of every blob when the previous step was `Blob` |
+| `BackgroundTilesRebuild` | `MapFile` | the image is a tile sheet: rebuilds the backgrounds described by `MapFile` |
 | `Save` | `File`, `Format` (`Auto`, `Png`, `Bmp`, `Jpg`, `IndexedBmp`), `Quality` | saves the current image |
 | `ExportText` | `File`, `Format` (`Auto`, `Text`, `Ansi`, `C64Screen`) | writes the text screen of the last text transformation (AsciiArt, C64 text modes) |
 | `Export` | `Format` (see `formats`), `File`, `Options` | writes the result in a machine or source code format (see [Export](#export)) |

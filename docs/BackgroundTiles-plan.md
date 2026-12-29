@@ -1,6 +1,6 @@
 # Background tiles plan
 
-Status: plan, waiting for the owner's answers (open questions in section 6).
+Status: implemented (phases 1-3), see section 8.
 
 ## 1. Goal
 Apply the frame parts idea to the backgrounds: cut every background (a blob of a sheet, like the frames) into tiles
@@ -77,3 +77,35 @@ pieces of backgrounds and a few small labels). Prototype in Python, exact matche
 9. Lossy matching (tiles that differ by a few pixels share one tile): later, or now with a `MaxTileError` option
    (0 = lossless)?
 10. Tile sizes: any `TileWidth` x `TileHeight` (rotations only when square), default 16x16?
+
+## 7. Owner's answers
+1. One map for the whole input image; partial maps are the user's job (pass partial images).
+2. Offset per blob or per tile, as an option.
+3. Horizontal flip, vertical flip and rotations, each a parameter.
+4. The pixels outside the blobs are irrelevant.
+5. Filter small blobs (`MinBlobArea`).
+6. Keep the original colors.
+7. Padding between the tiles, settable, default 0.
+8. Always store the empty tile, as the first tile.
+9. `MaxTileError` now, default 0.
+10. Any `TileWidth` x `TileHeight`.
+
+## 8. Progress
+- `ColourClashProcessing/BackgroundTiles/`: `BackgroundTilesOptions` (`AllowFlipX`, `AllowFlipY`, `AllowRotate`,
+  `MaxTileError`, `OffsetMode` `Blob` / `Tile`, `MinBlobArea`, `TilesPerRow`, `Padding`), `BackgroundTilesMap` (one
+  JSON for the image: tiles, blobs with grid origin, placements with rotation and flips),
+  `BackgroundTilesDecomposer` (`Process`, `Rebuild`).
+- Matching: full cells through a hash of every transform of the full tiles; border cells (and every cell when
+  `MaxTileError` > 0) by comparison with early exit; a border cell fills the transparent pixels of the tile it
+  matches. Two border cells whose pixels do not overlap may share one tile.
+- `Blob` offsets: the offset with the fewest cells not equal to a known tile (exact hash; border cells are not
+  matched during this search, so a border cell that would match only at another offset is not seen).
+- `Tile` offsets: per row, dynamic programming over the start columns; a new cell first shares its cost with its
+  copies in the row, then the cells used once are dropped one by one and the row is solved again while it needs
+  fewer tiles. Only horizontal shifts.
+- Pipeline steps `BackgroundTiles` and `BackgroundTilesRebuild`, example `PipelineExamples/BackgroundTiles/`
+  (synthetic image `Images/tiled-background.png`), tests `TestBackgroundTiles`.
+- UI: tab R.Eng., group **Background Tiles** (tile size, flips, rotate, offset mode, max error); **Save Blobs** saves
+  `{prefix}Tiles.png` and `{prefix}Tiles.json`. Not tried: the UI runs on Windows only.
+- Owner's sheet (16x16, flips): 35.6% of the cells stored with `Blob` offsets, 29.2% with `Tile` offsets, error 0.
+
