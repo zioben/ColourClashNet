@@ -115,16 +115,16 @@ namespace ColourClashNet.Export.Viewers
             new("Zx.Sjasm", "ZX Spectrum viewer", ".asm", typeof(ZxScreen), "Zx.Sjasm", "sjasmplus",
                 "Includes the sjasmplus data source, copies it to $4000 and writes a .sna snapshot",
                 (m, o, f, d) => new[] { new ExportFile("", Text(((ZxScreen)m).ToSjasmViewer(Label(o, d), FileNameOf(d), Path.GetFileNameWithoutExtension(f) + ".sna", BorderOr(o, 0)))) }),
-            new("Zx.Basic", "ZX Spectrum BASIC loader", ".tap", typeof(ZxScreen), "Zx.Tap", "Sinclair BASIC",
-                "Tape with a BASIC program that runs LOAD \"name\" SCREEN$ (.tap, .bas listing); put it before the screen tape",
+            new("Zx.Basic", "ZX Spectrum BASIC loader", ".tap", typeof(ZxScreen), null, "Sinclair BASIC",
+                "Tape ready for LOAD \"\": a BASIC program that runs LOAD \"\" SCREEN$, then the screen (.tap, .bas listing)",
                 (m, o, f, d) =>
                 {
                     var screen = (ZxScreen)m;
-                    var tapeName = Z80Export.TapeName(d);
+                    var tapeName = Z80Export.TapeName(f);
                     return new[]
                     {
-                        new ExportFile("", screen.ToBasicLoaderTap(Z80Export.TapeName(f), tapeName, BorderOr(o, 0))),
-                        new ExportFile(".bas", Text(screen.ToBasicLoader(tapeName, BorderOr(o, 0)))),
+                        new ExportFile("", screen.ToBasicLoaderTap(tapeName, "", BorderOr(o, 0)).Concat(screen.ToTap(tapeName)).ToArray()),
+                        new ExportFile(".bas", Text(screen.ToBasicLoader("", BorderOr(o, 0)))),
                     };
                 }),
 

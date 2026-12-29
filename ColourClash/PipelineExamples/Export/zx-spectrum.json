@@ -1,4 +1,4 @@
-// ZX Spectrum: .scr, tape and sjasmplus data (exports); sjasmplus viewer (writes a .sna) and BASIC loader tape.
+// ZX Spectrum: .scr, tape and sjasmplus data (exports); sjasmplus viewer (writes a .sna) and BASIC loader tape (loader and screen, ready for LOAD "").
 {
   "Version": 1,
   "Name": "ZX Spectrum exports",
@@ -11,6 +11,6 @@
     { "$type": "Export", "Format": "Zx.Sjasm", "File": "output/zx/photo.asm" },
     { "$type": "Viewer", "Format": "Zx.Sjasm", "File": "output/zx/photo-viewer.asm" },
     { "$type": "Export", "Format": "Zx.Tap", "File": "output/zx/photo.tap" },
-    { "$type": "Viewer", "Format": "Zx.Basic", "File": "output/zx/loader.tap", "Options": { "DataFile": "photo.tap" } }
+    { "$type": "Viewer", "Format": "Zx.Basic", "File": "output/zx/loader.tap" }
   ]
 }

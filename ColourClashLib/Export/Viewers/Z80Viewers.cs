@@ -26,13 +26,15 @@ namespace ColourClashNet.Export.Viewers
 
         /// <summary>
         /// ZX BASIC loader as text: <c>LOAD "name" SCREEN$</c> of the screen saved with <see cref="Z80Export.ToTap"/>.
+        /// <para/>An empty name loads the next screen on the tape, whatever its name.
         /// </summary>
         public static string ToBasicLoader(this ZxScreen screen, string tapeName, int border)
             => $"10 BORDER {Math.Max(0, border) & 7}: LOAD \"{tapeName}\" SCREEN$ : PAUSE 0\n";
 
         /// <summary>
         /// The same loader as a tape (<c>.tap</c>): a BASIC program that starts at line 10.
-        /// Put it before the screen tape (<c>copy /b loader.tap + screen.tap all.tap</c>) and <c>LOAD ""</c>.
+        /// <para/>The screen must follow it on the tape; with a name, the loader skips every file with another name or
+        /// type, so a loader with the same name as the screen, alone on the tape, keeps printing its own header.
         /// </summary>
         public static byte[] ToBasicLoaderTap(this ZxScreen screen, string loaderName, string tapeName, int border)
         {

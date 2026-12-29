@@ -136,6 +136,16 @@ namespace XUnitTester
             Assert.Equal(0, loader[3]);                       // program
             Assert.Equal(10, loader[16] | (loader[17] << 8)); // autostart line
             Assert.Contains((byte)0xAA, loader);              // SCREEN$
+
+            // The viewer tape holds the loader (LOAD "" SCREEN$) and then the screen, ready for LOAD ""
+            var viewer = ViewerRegistry.Find("Zx.Basic")!;
+            Assert.Null(viewer.DataFormatId);
+            var files = viewer.Write(screen, new ViewerOptions(), "photo-viewer.tap", "");
+            var all = files.Single(f => f.Suffix.Length == 0).Content;
+            var empty = screen.ToBasicLoaderTap("photo-view", "", 0);
+            Assert.Equal(empty.Concat(screen.ToTap("photo-view")).ToArray(), all);
+            Assert.Contains("LOAD \"\" SCREEN$", Encoding.ASCII.GetString(files.Single(f => f.Suffix == ".bas").Content));
+            Assert.Equal(3, all[empty.Length + 3]);           // second file: code (the screen)
         }
 
         // ---------------------------------------------------------------- Viewers
@@ -155,7 +165,7 @@ namespace XUnitTester
                 Assert.Contains(ViewerRegistry.Viewers, v => v.Group == group && !v.Language.Contains("BASIC"));
             }
             Assert.Equal("photo.asm", ViewerRegistry.DefaultDataFile(ViewerRegistry.Find("Zx.Sjasm")!, "out/photo-viewer.asm"));
-            Assert.Equal("photo.tap", ViewerRegistry.DefaultDataFile(ViewerRegistry.Find("Zx.Basic")!, "photo-viewer.tap"));
+            Assert.Equal("", ViewerRegistry.DefaultDataFile(ViewerRegistry.Find("Zx.Basic")!, "photo-viewer.tap"));
         }
 
         [Fact]
