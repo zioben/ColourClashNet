@@ -87,22 +87,33 @@ namespace ColourClashNet.Export.Viewers
             new("C64.Acme", "C64 bitmap viewer", ".asm", typeof(C64Bitmap), "C64.Acme", "ACME",
                 "Includes the ACME data source at $2000; BASIC stub (SYS 2061), the assembled program starts with RUN",
                 (m, o, f, d) => new[] { new ExportFile("", Text(((C64Bitmap)m).ToAcmeViewer(Label(o, d), FileNameOf(d), Path.GetFileNameWithoutExtension(f) + ".prg", BorderOr(o, 0)))) }),
-            new("C64.Basic", "C64 bitmap BASIC loader", ".prg", typeof(C64Bitmap), "C64.Prg", "BASIC V2",
-                "Loads the binary with LOAD \"NAME\",8,1, switches the VIC to bank 1 and waits for a key (.prg tokenized, .bas listing)",
+            new("C64.Basic", "C64 bitmap BASIC loader", ".d64", typeof(C64Bitmap), null, "BASIC V2",
+                "Disk ready for LOAD\"*\",8 and RUN (or the autostart of the emulators): the BASIC loader, then the picture, "
+                + "loaded with LOAD\"PIC\",8,1; VIC bank 1, waits for a key (.d64, .bas listing)",
                 (m, o, f, d) =>
                 {
-                    var listing = ((C64Bitmap)m).ToBasicLoader(Path.GetFileNameWithoutExtension(d), BorderOr(o, 0));
-                    return new[] { new ExportFile("", C64Basic.Tokenize(listing)), new ExportFile(".bas", Text(listing)) };
+                    var bitmap = (C64Bitmap)m;
+                    var listing = bitmap.ToBasicLoader(C64Viewers.BitmapDiskFile, BorderOr(o, 0));
+                    return new[]
+                    {
+                        new ExportFile("", C64Viewers.ToViewerDisk(f, C64Basic.Tokenize(listing), C64Viewers.BitmapDiskFile, bitmap.ToLoaderBinary())),
+                        new ExportFile(".bas", Text(listing)),
+                    };
                 }),
             new("C64Text.Acme", "C64 text screen viewer", ".asm", typeof(TextScreen), "C64Text.Acme", "ACME",
                 "Includes the ACME data source, copies screen codes and colors, selects the character set",
                 (m, o, f, d) => new[] { new ExportFile("", Text(((TextScreen)m).ToAcmeViewer(Label(o, d), FileNameOf(d), Path.GetFileNameWithoutExtension(f) + ".prg", BorderOr(o, 0)))) }),
-            new("C64Text.Basic", "C64 text screen BASIC loader", ".prg", typeof(TextScreen), "C64Text.Prg", "BASIC V2",
-                "Loads the binary at $C000 and copies screen codes and colors (.prg tokenized, .bas listing)",
+            new("C64Text.Basic", "C64 text screen BASIC loader", ".d64", typeof(TextScreen), null, "BASIC V2",
+                "Disk ready for LOAD\"*\",8 and RUN: the BASIC loader, then the screen binary loaded at $C000 and copied (.d64, .bas listing)",
                 (m, o, f, d) =>
                 {
-                    var listing = ((TextScreen)m).ToBasicLoader(Path.GetFileNameWithoutExtension(d), BorderOr(o, 0));
-                    return new[] { new ExportFile("", C64Basic.Tokenize(listing)), new ExportFile(".bas", Text(listing)) };
+                    var screen = (TextScreen)m;
+                    var listing = screen.ToBasicLoader(C64Viewers.TextDiskFile, BorderOr(o, 0));
+                    return new[]
+                    {
+                        new ExportFile("", C64Viewers.ToViewerDisk(f, C64Basic.Tokenize(listing), C64Viewers.TextDiskFile, screen.ToTextBinary())),
+                        new ExportFile(".bas", Text(listing)),
+                    };
                 }),
             new("C64Text.BasicData", "C64 text screen BASIC with DATA", ".prg", typeof(TextScreen), null, "BASIC V2",
                 "Self-contained: the screen in DATA lines, READ and POKE (.prg tokenized, .bas listing)",

@@ -1,4 +1,4 @@
-// C64 PETSCII text screen: ACME data and binary (exports); ACME, BASIC loader and BASIC DATA viewers.
+// C64 PETSCII text screen: ACME data and binary (exports); ACME viewer, BASIC loader disk (loader and screen) and BASIC DATA viewer.
 {
   "Version": 1,
   "Name": "C64 text exports",
@@ -10,7 +10,7 @@
     { "$type": "Export", "Format": "C64Text.Acme", "File": "output/c64text/screen.asm" },
     { "$type": "Viewer", "Format": "C64Text.Acme", "File": "output/c64text/screen-viewer.asm" },
     { "$type": "Export", "Format": "C64Text.Prg", "File": "output/c64text/scr.prg" },
-    { "$type": "Viewer", "Format": "C64Text.Basic", "File": "output/c64text/scr-loader.prg", "Options": { "DataFile": "scr.prg" } },
+    { "$type": "Viewer", "Format": "C64Text.Basic", "File": "output/c64text/screen-viewer.d64" },
     { "$type": "Viewer", "Format": "C64Text.BasicData", "File": "output/c64text/screen-data.prg" }
   ]
 }

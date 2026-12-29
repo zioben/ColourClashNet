@@ -624,7 +624,9 @@ An export writes **data only**; the programs that show the data are the [viewers
 ### Viewers
 A viewer is a program that shows the exported data. Viewers are kept apart from the exports (namespace
 `ColourClashNet.Export.Viewers`, `ViewerRegistry`, pipeline step `Viewer`, menu **Export > Viewers**): each one names the
-export format of the data it reads, and the viewer step writes only the program.
+export format of the data it reads, and the viewer step writes only the program, except where noted "(included)": the
+ZX Spectrum BASIC viewer writes a tape and the C64 BASIC loaders a `.d64` disk, each with the program and the data, ready to
+load in an emulator.
 Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
 
 | Id | Language | Data (export) | What it does |
@@ -632,9 +634,9 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
 | `Amiga.AsmOne` | AsmOne | `Amiga.AsmOne` | includes the data; copper list with palette and line palettes; OCS/ECS lores (32 colors, EHB, HAM6) |
 | `AtariSt.Devpac` | Devpac / vasm | `AtariSt.Devpac` | includes the data; GEMDOS program: resolution, palette, copy to the screen, a key quits and restores |
 | `C64.Acme` | ACME | `C64.Acme` | includes the data at $2000, BASIC stub (`RUN`) |
-| `C64.Basic` | BASIC V2 | `C64.Prg` | `LOAD "NAME",8,1`, VIC bank 1, color RAM copy (tokenized `.prg` and `.bas`) |
+| `C64.Basic` | BASIC V2 | (included) | `.d64` disk ready for `LOAD"*",8` and `RUN` (or the emulator autostart): the BASIC loader, then the picture (`PIC`, the `C64.Prg` binary) read with `LOAD"PIC",8,1`; VIC bank 1, color RAM copy; `.bas` listing |
 | `C64Text.Acme` | ACME | `C64Text.Acme` | copies screen codes and colors, selects the character set |
-| `C64Text.Basic` | BASIC V2 | `C64Text.Prg` | loads the binary at $C000 and copies it |
+| `C64Text.Basic` | BASIC V2 | (included) | `.d64` disk with the BASIC loader and the screen (`SCREEN`, the `C64Text.Prg` binary): loads it at $C000 and copies it; `.bas` listing |
 | `C64Text.BasicData` | BASIC V2 | (included) | the screen in `DATA` lines: small data, no data file |
 | `Zx.Sjasm` | sjasmplus | `Zx.Sjasm` | includes the data, copies it to $4000, writes a `.sna` |
 | `Zx.Basic` | Sinclair BASIC | (included) | tape ready for `LOAD ""`: BASIC program (autostart) with `LOAD "" SCREEN$`, then the screen; `.bas` listing |
