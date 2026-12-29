@@ -131,9 +131,18 @@ namespace ColourClashNet.Export.Viewers
             new("Cpc.Sjasm", "Amstrad CPC viewer", ".asm", typeof(CpcScreen), "Cpc.Sjasm", "sjasmplus",
                 "Includes the sjasmplus data source; firmware calls for mode, inks and border; SAVEBIN of a binary for &4000",
                 (m, o, f, d) => new[] { new ExportFile("", Text(((CpcScreen)m).ToSjasmViewer(Label(o, d), FileNameOf(d), Path.GetFileNameWithoutExtension(f) + ".bin"))) }),
-            new("Cpc.Basic", "Amstrad CPC BASIC loader", ".bas", typeof(CpcScreen), "Cpc.Scr", "Locomotive BASIC",
-                "Sets mode, inks and border, loads the .scr at &C000 and waits for a key",
-                (m, o, f, d) => new[] { new ExportFile("", Text(((CpcScreen)m).ToBasicLoader(FileNameOf(d), o.Border))) }),
+            new("Cpc.Basic", "Amstrad CPC BASIC loader", ".dsk", typeof(CpcScreen), null, "Locomotive BASIC",
+                "Disk ready for RUN\"DISC: the BASIC loader sets mode, inks and border, loads SCREEN.SCR at &C000 "
+                + "and waits for a key (.dsk, .bas listing)",
+                (m, o, f, d) =>
+                {
+                    var screen = (CpcScreen)m;
+                    return new[]
+                    {
+                        new ExportFile("", screen.ToBasicViewerDisk(o.Border)),
+                        new ExportFile(".bas", Text(screen.ToBasicLoader(Z80Viewers.CpcScreenFile, o.Border))),
+                    };
+                }),
         };
 
         /// <summary>Viewer with the id (case insensitive), or null.</summary>
