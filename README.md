@@ -625,11 +625,12 @@ An export writes **data only**; the programs that show the data are the [viewers
 A viewer is a program that shows the exported data. Viewers are kept apart from the exports (namespace
 `ColourClashNet.Export.Viewers`, `ViewerRegistry`, pipeline step `Viewer`, menu **Export > Viewers**): each one names the
 export format of the data it reads, and the viewer step writes only the program.
-Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
+Assembly viewers for every platform, BASIC viewers for the 8 bit machines, and a bootable disk for the Amiga.
 
 | Id | Language | Data (export) | What it does |
 |-|-|-|-|
 | `Amiga.AsmOne` | AsmOne | `Amiga.AsmOne` | includes the data; copper list with palette and line palettes; OCS/ECS lores (32 colors, EHB, HAM6) |
+| `Amiga.Adf` | 68000 boot block | (included) | bootable 880 KB disk for DF0:, no assembler needed: the boot block loads the copper list and the bitplanes from the disk and shows them; OCS/ECS lores (32 colors, EHB, HAM6), any Kickstart from 1.2; the left mouse button goes on with the boot (empty OFS volume, AmigaDOS shell) |
 | `AtariSt.Devpac` | Devpac / vasm | `AtariSt.Devpac` | includes the data; GEMDOS program: resolution, palette, copy to the screen, a key quits and restores |
 | `C64.Acme` | ACME | `C64.Acme` | includes the data at $2000, BASIC stub (`RUN`) |
 | `C64.Basic` | BASIC V2 | `C64.Prg` | `LOAD "NAME",8,1`, VIC bank 1, color RAM copy (tokenized `.prg` and `.bas`) |
@@ -647,7 +648,11 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
   the AGA data (4x fetch) and the Atari ST viewer with **vasm** (`vasmm68k_mot`, `-Fhunkexe` / `-Ftos -devpac`), the C64
   viewers with **ACME**; every program is checked to hold the exported data (bitplanes, screen, palette).
   The tests find the assemblers through `VASM_M68K` / `ACME` or the PATH and are skipped without them; the CI builds both
-  from source. Not checked: the sjasmplus sources, and no viewer has been run on a real machine or an emulator.
+  from source. Not checked: the sjasmplus sources.
+- **Amiga boot disk** (`AmigaDisk`): the boot block source is in `AmigaDisk.BootSource` and its bytes in
+  `AmigaDisk.BootCode` (`TestAssemblers` assembles the source with vasm and compares them). Tried in FS-UAE (A500 with the
+  free AROS Kickstart replacement): HAM6, EHB, 32 colors and line palettes, then the mouse button and the AROS shell.
+  Not tried with a Commodore Kickstart or on a real Amiga.
 
 ### Logging
 `LogMan` (project `ColourClashSupport`) writes every message to `System.Diagnostics.Trace`, to a rolling NLog file

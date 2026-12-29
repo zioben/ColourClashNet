@@ -79,6 +79,9 @@ namespace ColourClashNet.Export.Viewers
             new("Amiga.AsmOne", "Amiga viewer", ".s", typeof(AmigaPlanarImage), "Amiga.AsmOne", "AsmOne",
                 "Includes the AsmOne data source; copper list with palette and line palettes; OCS/ECS lores (32 colors, EHB, HAM6); left mouse button quits",
                 (m, o, f, d) => new[] { new ExportFile("", Text(((AmigaPlanarImage)m).ToAsmOneViewer(Label(o, d), FileNameOf(d)))) }),
+            new("Amiga.Adf", "Amiga boot disk", ".adf", typeof(AmigaPlanarImage), null, "68000 boot block",
+                "Self-contained 880 KB disk for DF0: (no assembler needed): the boot block shows the image with a copper list; OCS/ECS lores (32 colors, EHB, HAM6); left mouse button goes on with the boot",
+                (m, o, f, d) => new[] { new ExportFile("", ((AmigaPlanarImage)m).ToBootDisk(AmigaDisk.VolumeName(f))) }),
 
             new("AtariSt.Devpac", "Atari ST viewer", ".s", typeof(AtariStScreen), "AtariSt.Devpac", "Devpac / vasm",
                 "Includes the Devpac data source; GEMDOS program that sets resolution and palette, a key quits",

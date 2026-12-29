@@ -1,4 +1,5 @@
-// Amiga HAM6: IFF ILBM, AsmOne data, sequential bitplanes with a 12 bit palette (exports) and the AsmOne viewer.
+// Amiga HAM6: IFF ILBM, AsmOne data, sequential bitplanes with a 12 bit palette (exports), the AsmOne viewer
+// and the boot disk viewer (an .adf to put in DF0:).
 // The HAM codes come from the base palette kept by the Amiga transformation.
 {
   "Version": 1,
@@ -11,6 +12,7 @@
     { "$type": "Export", "Format": "Amiga.Ilbm", "File": "output/amiga/ham6.iff" },
     { "$type": "Export", "Format": "Amiga.AsmOne", "File": "output/amiga/ham6.s", "Options": { "PaletteBits": 12 } },
     { "$type": "Viewer", "Format": "Amiga.AsmOne", "File": "output/amiga/ham6-viewer.s" },
+    { "$type": "Viewer", "Format": "Amiga.Adf", "File": "output/amiga/ham6.adf" },
     { "$type": "Export", "Format": "Amiga.Bpl", "File": "output/amiga/ham6.bpl", "Options": { "PaletteBits": 12 } }
   ]
 }
