@@ -1,0 +1,107 @@
+# Release: publishes the WinForms application and the command line tool for Windows (x64, self-contained: no .NET
+# installation needed) and attaches the two zip files to a new DRAFT release. The owner downloads the zips, tries
+# them, then publishes the draft from the Releases page (the tag is created on publication).
+# Started by hand: Actions > Release > Run workflow, with the version number (e.g. 0.2.0).
+# A push that changes this file on a claude/** branch runs a dry run: same build, zips kept as run artifacts, no release.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, without the leading v (e.g. 0.2.0 or 0.2.0-beta)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark the release as a pre-release"
+        required: false
+        type: boolean
+        default: true
+  push:
+    branches: [ "claude/**" ]
+    paths: [ ".github/workflows/release.yml" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # Dry run on a branch push: a fixed version that never becomes a release
+      VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '0.0.0-dryrun' }}
+      RUNTIME: win-x64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check the version
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "Version '$($env:VERSION)' is not valid: use MAJOR.MINOR.PATCH, optionally with a suffix (0.2.0, 0.2.0-beta)"
+          }
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "v$($env:VERSION)"
+            gh release view $tag 2>$null
+            if ($LASTEXITCODE -eq 0) { throw "A release named $tag already exists" }
+            $global:LASTEXITCODE = 0
+          }
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Self-contained folders (the .NET runtime included), the version written in the executables
+      - name: Publish the application
+        run: dotnet publish ColourClashNet/ColourClashNet.csproj --configuration Release --runtime ${{ env.RUNTIME }} --self-contained true -p:Version=${{ env.VERSION }} --output publish/ColourClashNet
+
+      - name: Publish the command line tool
+        run: dotnet publish ColourClash/ColourClash.csproj --configuration Release --runtime ${{ env.RUNTIME }} --self-contained true -p:Version=${{ env.VERSION }} --output publish/ColourClashNetCli
+
+      # Quick check that the published command line tool starts and finds its example pipelines
+      - name: Smoke test the command line tool
+        run: publish/ColourClashNetCli/ColourClashNetCli.exe validate publish/ColourClashNetCli/PipelineExamples
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item README.md, LICENSE.txt publish/ColourClashNet
+          Copy-Item README.md, LICENSE.txt publish/ColourClashNetCli
+          Compress-Archive -Path publish/ColourClashNet/* -DestinationPath "dist/ColourClashNet-v$($env:VERSION)-$($env:RUNTIME).zip"
+          Compress-Archive -Path publish/ColourClashNetCli/* -DestinationPath "dist/ColourClashNetCli-v$($env:VERSION)-$($env:RUNTIME).zip"
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload the zips (dry run)
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dry-run
+          path: dist/*.zip
+          retention-days: 7
+
+      # Draft release on the commit that was built; the notes list the pull requests merged since the previous release
+      - name: Create the draft release
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v$($env:VERSION)"
+          $releaseArgs = @($tag)
+          $releaseArgs += (Get-ChildItem dist/*.zip | ForEach-Object { $_.FullName })
+          $releaseArgs += @("--draft", "--title", "ColourClashNet $tag", "--target", "${{ github.sha }}", "--generate-notes")
+          if ("${{ inputs.prerelease }}" -eq "true") { $releaseArgs += "--prerelease" }
+          gh release create @releaseArgs
