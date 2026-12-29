@@ -1,4 +1,4 @@
-// C64 multicolor bitmap: Koala Painter, raw files, ACME data and binary (exports), ACME and BASIC viewers.
+// C64 multicolor bitmap: Koala Painter, raw files, ACME data and binary (exports), ACME viewer and BASIC viewer disk (loader and picture, ready for LOAD"*",8 and RUN).
 {
   "Version": 1,
   "Name": "C64 exports",
@@ -13,6 +13,6 @@
     { "$type": "Export", "Format": "C64.Acme", "File": "output/c64/photo.asm" },
     { "$type": "Viewer", "Format": "C64.Acme", "File": "output/c64/photo-viewer.asm" },
     { "$type": "Export", "Format": "C64.Prg", "File": "output/c64/pic.prg" },
-    { "$type": "Viewer", "Format": "C64.Basic", "File": "output/c64/pic-loader.prg", "Options": { "DataFile": "pic.prg" } }
+    { "$type": "Viewer", "Format": "C64.Basic", "File": "output/c64/photo-viewer.d64" }
   ]
 }
