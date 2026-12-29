@@ -353,6 +353,44 @@ namespace XUnitTester
         }
 
         [Fact]
+        public void C64_BasicViewers_WriteOneDisk()
+        {
+            var random = new Random(3);
+            var bitmap = new C64Bitmap(C64BitmapMode.Multicolor);
+            random.NextBytes(bitmap.Bitmap);
+            random.NextBytes(bitmap.Screen);
+            for (int i = 0; i < bitmap.Color.Length; i++)
+                bitmap.Color[i] = (byte)random.Next(16);
+
+            // The disk holds the loader first (LOAD"*",8 and the autostart) and then the picture read by the loader
+            var viewer = ViewerRegistry.Find("C64.Basic")!;
+            Assert.Null(viewer.DataFormatId);
+            Assert.Equal(".d64", viewer.Extension);
+            var files = viewer.Write(bitmap, new ViewerOptions(), "out/111648 [ROI]-viewer.d64", "");
+            var disk = files.Single(f => f.Suffix.Length == 0).Content;
+            Assert.Equal(C64Disk.ImageSize, disk.Length);
+            var listing = Encoding.ASCII.GetString(files.Single(f => f.Suffix == ".bas").Content);
+            Assert.Contains("LOAD\"PIC\",8,1", listing);
+            var content = C64Disk.ReadFiles(disk);
+            Assert.Equal(new[] { "111648 -ROI-", "PIC" }, content.Select(f => f.Name));
+            Assert.Equal(C64Basic.Tokenize(listing), content[0].Content);
+            Assert.Equal(bitmap.ToLoaderBinary(), content[1].Content);
+            Assert.Equal((bitmap.ToLoaderBinary().Length + 253) / 254, content[1].Blocks);
+            int bam = C64Disk.OffsetOf(18, 0);
+            Assert.Equal("111648 -ROI-", new string(disk.Skip(bam + 0x90).Take(16).TakeWhile(b => b != 0xA0).Select(b => (char)b).ToArray()));
+            // Free blocks: 664 on an empty disk, minus the files
+            int free = Enumerable.Range(1, 35).Where(t => t != 18).Sum(t => disk[bam + 4 * t]);
+            Assert.Equal(664 - content.Sum(f => f.Blocks), free);
+
+            var text = new TextScreen(CharacterSet.BuiltIn(BuiltInCharacterSet.PetsciiUpper), ColorTransformCbm64.HardwarePalette, 40, 25);
+            var textFiles = ViewerRegistry.Find("C64Text.Basic")!.Write(text, new ViewerOptions(), "screen.d64", "");
+            var textContent = C64Disk.ReadFiles(textFiles.Single(f => f.Suffix.Length == 0).Content);
+            Assert.Equal(new[] { "VIEWER", "SCREEN" }, textContent.Select(f => f.Name));
+            Assert.Equal(text.ToTextBinary(), textContent[1].Content);
+            Assert.Equal("PICTURE", C64Disk.FileName(""));
+        }
+
+        [Fact]
         public void Viewers_Sources()
         {
             var screen = RandomImage(320, 200, 16, 5).ToAtariStScreen();
