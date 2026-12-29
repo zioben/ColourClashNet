@@ -686,12 +686,13 @@ The images produced by the examples can be downloaded from the run page (artifac
 
 **Releases**: `.github/workflows/release.yml` is started by hand (Actions > Release > Run workflow) with a version
 number such as `0.2.0` (a suffix such as `0.2.0-beta` is allowed) and a pre-release flag. It publishes the application
-(`ColourClashNet-v<version>-win-x64.zip`) and the command line tool with its example pipelines
-(`ColourClashNetCli-v<version>-win-x64.zip`) for Windows x64, self-contained (no .NET installation needed), and attaches
-them to a **draft** release with the notes generated from the merged pull requests. Download the zips, try them, then
+(`ColourClashNet.exe`) and the command line tool with its example pipelines (`ColourClashNetCli.exe`, `PipelineExamples`)
+in one folder for Windows x64, self-contained (no .NET installation needed), and attaches its zip
+(`ColourClashNet-v<version>-win-x64.zip`) to a **draft** release with the notes generated from the merged pull
+requests. Download the zip, try it, then
 publish the draft from the Releases page: the tag `v<version>` is created on publication. The executables are not
 signed, so Windows SmartScreen may warn on the first start ("More info" > "Run anyway"). A push that changes the
-workflow on a `claude/...` branch runs a dry run: same build, zips kept as run artifacts (`release-dry-run`), no release.
+workflow on a `claude/...` branch runs a dry run: same build, zip kept as a run artifact (`release-dry-run`), no release.
 
 The tests do not need external files. Reference pictures made on the real systems, useful to compare the results,
 are in `Images/References/TestImages` (Amstrad CPC modes 0/1/2, CGA, C64 hires/multicolor/FLI/PETSCII,

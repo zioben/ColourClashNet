@@ -1,8 +1,8 @@
 # Release: publishes the WinForms application and the command line tool for Windows (x64, self-contained: no .NET
-# installation needed) and attaches the two zip files to a new DRAFT release. The owner downloads the zips, tries
-# them, then publishes the draft from the Releases page (the tag is created on publication).
+# installation needed) into one folder and attaches its zip to a new DRAFT release. The owner downloads the zip, tries
+# it, then publishes the draft from the Releases page (the tag is created on publication).
 # Started by hand: Actions > Release > Run workflow, with the version number (e.g. 0.2.0).
-# A push that changes this file on a claude/** branch runs a dry run: same build, zips kept as run artifacts, no release.
+# A push that changes this file on a claude/** branch runs a dry run: same build, zip kept as a run artifact, no release.
 name: Release
 
 on:
@@ -63,28 +63,32 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # Self-contained folders (the .NET runtime included), the version written in the executables
+      # One self-contained folder (the .NET runtime included) with both executables, the version written in them:
+      # the two projects share the libraries and the runtime, the command line tool brings the example pipelines
       - name: Publish the application
         run: dotnet publish ColourClashNet/ColourClashNet.csproj --configuration Release --runtime ${{ env.RUNTIME }} --self-contained true -p:Version=${{ env.VERSION }} --output publish/ColourClashNet
 
       - name: Publish the command line tool
-        run: dotnet publish ColourClash/ColourClash.csproj --configuration Release --runtime ${{ env.RUNTIME }} --self-contained true -p:Version=${{ env.VERSION }} --output publish/ColourClashNetCli
+        run: dotnet publish ColourClash/ColourClash.csproj --configuration Release --runtime ${{ env.RUNTIME }} --self-contained true -p:Version=${{ env.VERSION }} --output publish/ColourClashNet
 
-      # Quick check that the published command line tool starts and finds its example pipelines
-      - name: Smoke test the command line tool
-        run: publish/ColourClashNetCli/ColourClashNetCli.exe validate publish/ColourClashNetCli/PipelineExamples
+      # Quick check that both executables are there and the command line tool starts and finds its example pipelines
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          foreach ($exe in "ColourClashNet.exe", "ColourClashNetCli.exe") {
+            if (-not (Test-Path "publish/ColourClashNet/$exe")) { throw "$exe is missing from the published folder" }
+          }
+          publish/ColourClashNet/ColourClashNetCli.exe validate publish/ColourClashNet/PipelineExamples
 
       - name: Zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item README.md, LICENSE.txt publish/ColourClashNet
-          Copy-Item README.md, LICENSE.txt publish/ColourClashNetCli
           Compress-Archive -Path publish/ColourClashNet/* -DestinationPath "dist/ColourClashNet-v$($env:VERSION)-$($env:RUNTIME).zip"
-          Compress-Archive -Path publish/ColourClashNetCli/* -DestinationPath "dist/ColourClashNetCli-v$($env:VERSION)-$($env:RUNTIME).zip"
           Get-ChildItem dist | Format-Table Name, Length
 
-      - name: Upload the zips (dry run)
+      - name: Upload the zip (dry run)
         if: github.event_name != 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
