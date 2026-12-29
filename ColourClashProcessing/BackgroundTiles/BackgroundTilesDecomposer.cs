@@ -40,7 +40,8 @@ namespace ColourClashProcessing.BackgroundTiles
     /// <para/>
     /// Steps (see docs/BackgroundTiles-plan.md):
     /// 1. backgrounds = the blobs of the input image of at least <see cref="BackgroundTilesOptions.MinBlobArea"/> pixels;
-    ///    the pixels outside them are irrelevant (they match anything);
+    ///    the pixels outside them are irrelevant (they match anything); without background colors the whole image is
+    ///    one background;
     /// 2. for every blob, the grid offset that needs the fewest new tiles is chosen;
     /// 3. every cell is matched with the stored tiles in all the allowed transforms (exact matches through a hash,
     ///    border cells and tolerant matches by comparison); a cell that matches no tile becomes a new tile;
@@ -257,48 +258,17 @@ namespace ColourClashProcessing.BackgroundTiles
                     return null;
                 }
 
-                var blob = new Blob.Blob
-                {
-                    Options = new BlobOptions
-                    {
-                        Threshold = options.Threshold,
-                        ConnectionMode = options.ConnectionMode,
-                        BackgroundColor = options.BackgroundColor,
-                    },
-                };
-                var detection = blob.Process(image, token);
-                if (!detection.IsSuccess)
-                {
-                    LogMan.Error(sC, sM, $"blob detection failed : {detection.Message}");
-                    return null;
-                }
                 int w = image.Width, h = image.Height;
                 var label = new int[w * h];
-                Array.Fill(label, -1);
                 var backgrounds = new List<Background>();
-                foreach (var item in blob.BlobList.Where(b => b.Area >= options.MinBlobArea))
+                if (options.IsWholeImage())
                 {
-                    var b = new Background
-                    {
-                        Index = backgrounds.Count,
-                        BlobId = item.BlobId,
-                        X0 = item.XMin,
-                        Y0 = item.YMin,
-                        X1 = item.XMin + item.Width - 1,
-                        Y1 = item.YMin + item.Height - 1,
-                        Area = item.Area,
-                    };
-                    foreach (var rl in item.RunLengths)
-                        for (int x = rl.XS; x <= rl.XE; x++)
-                            label[rl.Y * w + x] = b.Index;
-                    backgrounds.Add(b);
+                    // No background color: the whole image is one background
+                    backgrounds.Add(new Background { Index = 0, BlobId = 0, X0 = 0, Y0 = 0, X1 = w - 1, Y1 = h - 1, Area = w * h });
+                    LogMan.Debug(sC, sM, $"no background color: the whole {w}x{h} image is one background");
                 }
-                if (backgrounds.Count == 0)
-                {
-                    LogMan.Error(sC, sM, $"no blob of at least {options.MinBlobArea} pixels: check the background colors");
+                else if (!FindBackgrounds(image, options, label, backgrounds, token))
                     return null;
-                }
-                LogMan.Debug(sC, sM, $"{backgrounds.Count} backgrounds ({blob.BlobList.Count - backgrounds.Count} small blobs ignored), {backgrounds.Sum(b => (long)b.Area)} pixels");
 
                 var state = new State
                 {
@@ -351,6 +321,57 @@ namespace ColourClashProcessing.BackgroundTiles
         }
 
         #region tiling
+
+        /// <summary>
+        /// Finds the backgrounds: the blobs of at least <see cref="BackgroundTilesOptions.MinBlobArea"/> pixels;
+        /// <paramref name="label"/> gets the background of every pixel (-1 outside).
+        /// </summary>
+        /// <returns>False when no background is found.</returns>
+        static bool FindBackgrounds(ImageData image, BackgroundTilesOptions options, int[] label, List<Background> backgrounds, CancellationToken token)
+        {
+            string sM = nameof(FindBackgrounds);
+            var blob = new Blob.Blob
+            {
+                Options = new BlobOptions
+                {
+                    Threshold = options.Threshold,
+                    ConnectionMode = options.ConnectionMode,
+                    BackgroundColor = options.BackgroundColor,
+                },
+            };
+            var detection = blob.Process(image, token);
+            if (!detection.IsSuccess)
+            {
+                LogMan.Error(sC, sM, $"blob detection failed : {detection.Message}");
+                return false;
+            }
+            int w = image.Width;
+            Array.Fill(label, -1);
+            foreach (var item in blob.BlobList.Where(b => b.Area >= options.MinBlobArea))
+            {
+                var b = new Background
+                {
+                    Index = backgrounds.Count,
+                    BlobId = item.BlobId,
+                    X0 = item.XMin,
+                    Y0 = item.YMin,
+                    X1 = item.XMin + item.Width - 1,
+                    Y1 = item.YMin + item.Height - 1,
+                    Area = item.Area,
+                };
+                foreach (var rl in item.RunLengths)
+                    for (int x = rl.XS; x <= rl.XE; x++)
+                        label[rl.Y * w + x] = b.Index;
+                backgrounds.Add(b);
+            }
+            if (backgrounds.Count == 0)
+            {
+                LogMan.Error(sC, sM, $"no blob of at least {options.MinBlobArea} pixels: check the background colors");
+                return false;
+            }
+            LogMan.Debug(sC, sM, $"{backgrounds.Count} backgrounds ({blob.BlobList.Count - backgrounds.Count} small blobs ignored), {backgrounds.Sum(b => (long)b.Area)} pixels");
+            return true;
+        }
 
         static List<Transform> CreateTransforms(BackgroundTilesOptions o)
         {

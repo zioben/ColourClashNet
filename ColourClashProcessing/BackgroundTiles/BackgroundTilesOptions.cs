@@ -13,6 +13,8 @@ namespace ColourClashProcessing.BackgroundTiles
     /// <para/>
     /// The backgrounds are the blobs of the input image, found with <see cref="Threshold"/> and
     /// <see cref="ConnectionMode"/> as in <see cref="BlobOptions"/>; the pixels outside the blobs are irrelevant.
+    /// Without background colors (<see cref="ThresholdOptions.BackgroundColors"/> empty) the whole image is one
+    /// background.
     /// </summary>
     [TypeConverter(typeof(ExpandableObjectConverter))]
     public sealed record BackgroundTilesOptions
@@ -47,9 +49,9 @@ namespace ColourClashProcessing.BackgroundTiles
         [Category("Tiles"), Description("One grid per blob, or tiles shifted one by one along the rows")]
         public TileOffsetMode OffsetMode { get; init; } = TileOffsetMode.Blob;
 
-        /// <summary>Foreground / background split of the backgrounds.</summary>
-        [Category("Backgrounds"), Description("Foreground / background split of the backgrounds")]
-        public ThresholdOptions Threshold { get; init; } = new();
+        /// <summary>Foreground / background split of the backgrounds; with no background colors the whole image is one background.</summary>
+        [Category("Backgrounds"), Description("Foreground / background split; no background colors = the whole image is one background")]
+        public ThresholdOptions Threshold { get; init; } = new() { BackgroundColors = System.Array.Empty<int>() };
 
         /// <summary>Pixel connectivity of the backgrounds.</summary>
         [Category("Backgrounds"), Description("Pixel connectivity of the backgrounds")]
@@ -72,6 +74,11 @@ namespace ColourClashProcessing.BackgroundTiles
         [JsonConverter(typeof(ColorJsonConverter))]
         public int BackgroundColor { get; init; } = ColorDefaults.DefaultBkgColorInt;
 
+        /// <summary>True when no background color is given: the whole image is one background, cut into tiles.</summary>
+        public bool IsWholeImage() => WholeImage;
+
+        bool WholeImage => Threshold != null && (Threshold.BackgroundColors == null || Threshold.BackgroundColors.Count == 0);
+
         /// <summary>
         /// Returns the validation errors of the settings (empty when valid).
         /// </summary>
@@ -85,7 +92,7 @@ namespace ColourClashProcessing.BackgroundTiles
                 yield return $"{nameof(OffsetMode)} {OffsetMode} is not valid";
             if (Threshold == null)
                 yield return $"{nameof(Threshold)} is missing";
-            else
+            else if (!WholeImage)
                 foreach (var error in Threshold.Validate())
                     yield return $"{nameof(Threshold)} : {error}";
             if (!System.Enum.IsDefined(ConnectionMode))

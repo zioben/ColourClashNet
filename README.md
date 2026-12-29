@@ -431,6 +431,8 @@ different tile once (`BackgroundTilesOptions`):
   and every cell of the grid is a placement (a tile map per blob, with the empty tile where the blob has no pixel);
   `Tile` keeps the rows of that grid but shifts every tile along its row to reuse stored tiles (dynamic programming:
   fewer tiles, but not a regular grid, and the tiles may overlap);
+- no background color (`Threshold.BackgroundColors` empty, the default): the whole image is one background, cut
+  into tiles like a single blob (a screen or a level map); with background colors the blobs are the backgrounds;
 - the pixels outside the blobs are irrelevant: a border cell matches any tile with the same pixels where the blob is,
   and fills the tile's transparent pixels; blobs smaller than `MinBlobArea` (256) are ignored;
 - tile sheet: tile 0 is always the empty tile, then the tiles in order of first use, `TilesPerRow` (16) per row,
@@ -440,7 +442,7 @@ The result is the tile sheet plus a `BackgroundTilesMap` (JSON): the tiles, ever
 rectangle from the ROI map, grid origin, columns and rows) and every placement (tile, position, rotation, flips);
 `BackgroundTilesDecomposer.Rebuild` draws the image back, and the decomposition checks it pixel by pixel.
 Application: tab **R.Eng.**, group **Background Tiles** (uses the background colors and the threshold of the blob
-analysis); **Save Blobs** also saves the tile sheet and the JSON.
+analysis; with no background color picked the whole image is tiled); **Save Blobs** also saves the tile sheet and the JSON.
 
 Measured on a 1666x3272 sheet of 15 arcade backgrounds (184 colors, 5021 non empty 16x16 cells):
 

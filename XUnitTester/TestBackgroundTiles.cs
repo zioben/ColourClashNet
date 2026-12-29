@@ -14,7 +14,12 @@ namespace XUnitTester
     {
         const int Magenta = 0xFF00FF;
 
-        static readonly BackgroundTilesOptions options = new() { BackgroundColor = Magenta, MinBlobArea = 16 };
+        static readonly BackgroundTilesOptions options = new()
+        {
+            BackgroundColor = Magenta,
+            MinBlobArea = 16,
+            Threshold = new ColourClashProcessing.Threshold.ThresholdOptions { BackgroundColors = new[] { Magenta } },
+        };
 
         /// <summary>A block of random colors (never magenta).</summary>
         static int[,] Block(int width, int height, int seed)
@@ -256,6 +261,34 @@ namespace XUnitTester
         }
 
         [Fact]
+        public void NoBackgroundColor_TilesTheWholeImage()
+        {
+            var tiles = Enumerable.Range(0, 3).Select(i => Block(16, 16, 50 + i)).ToArray();
+            // A full screen: the magenta tile in the middle is a picture tile like the others
+            var m = Canvas(64, 48);
+            for (int r = 0; r < 3; r++)
+                for (int c = 0; c < 4; c++)
+                    if (r != 1 || c != 1)
+                        Blit(tiles[(r + c) % 3], m, c * 16, r * 16);
+            for (int y = 16; y < 32; y++)
+                for (int x = 16; x < 32; x++)
+                    m[y, x] = 0x102030;
+            var image = Image(m);
+            // No background color (the default): the whole image is one background
+            var whole = options with { Threshold = new BackgroundTilesOptions().Threshold };
+            Assert.Empty(whole.Validate());
+            var result = Run(image, whole);
+
+            Assert.Single(result.Map.Blobs);
+            Assert.Equal(64, result.Map.Blobs[0].Rect.Width);
+            Assert.Equal(12, result.Map.Placements.Count);
+            // 3 picture tiles and the flat one
+            Assert.Equal(4, result.Map.Tiles.Count - 1);
+            Assert.Equal(0, result.Error);
+            Assert.Equal(m.Cast<int>(), result.Rebuilt.GetMatrix().Cast<int>());
+        }
+
+        [Fact]
         public void Options_AreValidated()
         {
             Assert.Empty(new BackgroundTilesOptions().Validate());
@@ -265,6 +298,8 @@ namespace XUnitTester
             Assert.NotEmpty(new BackgroundTilesOptions { TilesPerRow = 0 }.Validate());
             Assert.NotEmpty(new BackgroundTilesOptions { Padding = -1 }.Validate());
             Assert.Null(BackgroundTilesDecomposer.Process(Image(Canvas(20, 20)), options, token: TestContext.Current.CancellationToken));
+            Assert.True(new BackgroundTilesOptions().IsWholeImage());
+            Assert.False(options.IsWholeImage());
         }
     }
 }

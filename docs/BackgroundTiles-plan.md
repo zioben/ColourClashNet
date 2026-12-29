@@ -108,4 +108,5 @@ pieces of backgrounds and a few small labels). Prototype in Python, exact matche
 - UI: tab R.Eng., group **Background Tiles** (tile size, flips, rotate, offset mode, max error); **Save Blobs** saves
   `{prefix}Tiles.png` and `{prefix}Tiles.json`. Not tried: the UI runs on Windows only.
 - Owner's sheet (16x16, flips): 35.6% of the cells stored with `Blob` offsets, 29.2% with `Tile` offsets, error 0.
-
+- Owner's request: with no background color (the default of `BackgroundTilesOptions.Threshold`) the whole image is
+  one background, cut into tiles like a single blob; the UI does it when no background color is picked.
