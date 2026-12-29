@@ -71,6 +71,28 @@ namespace ColourClashNet.Export.Viewers
             return sb.ToString();
         }
 
+        /// <summary>Name of the picture binary on the disk of the bitmap BASIC viewer.</summary>
+        public const string BitmapDiskFile = "PIC";
+
+        /// <summary>Name of the screen binary on the disk of the text screen BASIC viewer.</summary>
+        public const string TextDiskFile = "SCREEN";
+
+        /// <summary>
+        /// Disk image of a BASIC viewer: the loader first (loaded by <c>LOAD"*",8</c> and by the autostart of the emulators,
+        /// named after the viewer file), then the data binary with the fixed name the loader reads.
+        /// </summary>
+        /// <param name="viewerFile">Viewer file: its name without a final "-viewer" names the disk and the loader</param>
+        public static byte[] ToViewerDisk(string viewerFile, byte[] loader, string dataName, byte[] data)
+        {
+            var baseName = Path.GetFileNameWithoutExtension(viewerFile);
+            if (baseName.EndsWith("-viewer", StringComparison.OrdinalIgnoreCase) && baseName.Length > "-viewer".Length)
+                baseName = baseName[..^"-viewer".Length];
+            var loaderName = C64Disk.FileName(baseName);
+            if (loaderName == dataName)
+                loaderName = "VIEWER";
+            return C64Disk.Build(baseName, new[] { (loaderName, loader), (dataName, data) });
+        }
+
         /// <summary>
         /// BASIC loader of the binary made by <see cref="C64Export.ToLoaderBinary"/>: loads it, switches the VIC to bank 1,
         /// copies the color RAM, waits for a key and restores the text screen.
