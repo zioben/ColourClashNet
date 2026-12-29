@@ -77,8 +77,8 @@ The `Export` steps write the data, the `Viewer` steps the programs that show the
 |-|-|
 | `c64-koala.json` | C64 multicolor: Koala, raw files, ACME data, binary; ACME viewer and BASIC loader |
 | `c64-petscii.json` | C64 PETSCII screen: ACME data, binary; ACME viewer, BASIC loader, BASIC with DATA lines |
-| `amiga-ham6.json` | Amiga HAM6: IFF ILBM, AsmOne data, bitplanes with 12 bit palette; AsmOne viewer |
-| `amiga-aga-256.json` | Amiga AGA 256 colors: IFF ILBM, interleaved bitplanes, AsmOne data for the 4x fetch mode |
+| `amiga-ham6.json` | Amiga HAM6: IFF ILBM, AsmOne data, bitplanes with 12 bit palette; AsmOne viewer and bootable `.adf` disk |
+| `amiga-aga-256.json` | Amiga AGA 256 colors: IFF ILBM, interleaved bitplanes, AsmOne data for the 4x fetch mode; AsmOne viewer and bootable `.adf` disk |
 | `atari-st.json` | Atari ST low resolution: Degas, Degas Elite, NEOchrome, raw, Devpac data; Devpac viewer |
 | `zx-spectrum.json` | ZX Spectrum: `.scr`, tape, sjasmplus data; sjasmplus viewer and BASIC loader tape |
 | `cpc-mode0.json` | Amstrad CPC mode 0: `.scr` with AMSDOS header, sjasmplus data; BASIC viewer on a `.dsk` (`RUN"DISC`), sjasmplus viewer |

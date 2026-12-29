@@ -148,6 +148,190 @@ namespace XUnitTester
             Assert.Equal(3, all[empty.Length + 3]);           // second file: code (the screen)
         }
 
+        // ---------------------------------------------------------------- Amiga boot disk
+
+        static int Word(byte[] data, int offset) => (data[offset] << 8) | data[offset + 1];
+
+        static int Long(byte[] data, int offset) => (Word(data, offset) << 16) | Word(data, offset + 2);
+
+        [Fact]
+        public void Amiga_BootDisk()
+        {
+            var planar = RandomImage(304, 200, 32, 7).ToAmigaPlanar();
+            var viewer = ViewerRegistry.Find("Amiga.Adf")!;
+            Assert.Null(viewer.DataFormatId);
+            var disk = Assert.Single(viewer.Write(planar, new ViewerOptions(), "out/my photo!.adf", "")).Content;
+            Assert.Equal(AmigaDisk.Blocks * AmigaDisk.BlockSize, disk.Length);
+
+            // Boot block: DOS type, checksum, root block, the code with the parameters filled in
+            Assert.Equal("DOS\0", Encoding.ASCII.GetString(disk, 0, 4));
+            Assert.Equal(AmigaDisk.BootChecksum(disk), (uint)Long(disk, 4));
+            Assert.Equal(AmigaDisk.RootBlock, Long(disk, 8));
+            Assert.Equal(AmigaDisk.BootCode[30..].ToArray(), disk[30..AmigaDisk.BootCode.Length]);
+            int dataSize = Long(disk, 14), planesOffset = Long(disk, 18), planeStep = Long(disk, 22);
+            int bytesPerRow = planar.BytesPerRow(16);
+            Assert.Equal(0, dataSize % AmigaDisk.BlockSize);
+            Assert.Equal(bytesPerRow * 200, planeStep);
+            Assert.Equal(4, Word(disk, 26));             // 5 planes
+
+            // Data from block 2: the copper list (bitplane moves at the offset of the parameter), then the planes
+            const int data = 1024;
+            Assert.Equal(new[] { 0x008E, 0x2C81, 0x0090, ((0x2C + 200) << 8) | (0x81 + 304) & 0xFF }, Enumerable.Range(0, 4).Select(i => Word(disk, data + i * 2)));
+            Assert.Equal(0x5200, Word(disk, data + 18)); // BPLCON0: 5 planes, color
+            // AGA registers at their OCS/ECS values: BPLCON3, BPLCON4, FMODE (1x fetch)
+            Assert.Equal(new[] { 0x0106, 0x0C00, 0x010C, 0x0011, 0x01FC, 0x0000 }, Enumerable.Range(0, 6).Select(i => Word(disk, data + 36 + i * 2)));
+            int copperPlanes = Word(disk, 28);
+            for (int p = 0; p < 5; p++)
+                Assert.Equal(new[] { 0xE0 + p * 4, 0, 0xE2 + p * 4, 0 }, Enumerable.Range(0, 4).Select(i => Word(disk, data + copperPlanes + p * 8 + i * 2)));
+            Assert.Equal(0x0180, Word(disk, data + copperPlanes + 40));
+            Assert.Equal(AmigaExport.Color12(planar.Palette[0]), Word(disk, data + copperPlanes + 42));
+            var planes = planar.ToRawPlanes(false, 16);
+            Assert.True(planesOffset + planes.Length <= dataSize);
+            Assert.Equal(planes, disk[(data + planesOffset)..(data + planesOffset + planes.Length)]);
+
+            // Empty OFS volume named after the file, the data blocks used in the bitmap
+            int root = AmigaDisk.RootBlock * AmigaDisk.BlockSize;
+            Assert.Equal(2, Long(disk, root));
+            Assert.Equal(1, Long(disk, root + 0x1FC));
+            Assert.Equal(-1, Long(disk, root + 0x138));
+            Assert.Equal("my photo", Encoding.ASCII.GetString(disk, root + 0x1B1, disk[root + 0x1B0]));
+            Assert.Equal(0u, Enumerable.Range(0, 128).Aggregate(0u, (sum, i) => unchecked(sum + (uint)Long(disk, root + i * 4))));
+            int bitmap = root + AmigaDisk.BlockSize;
+            Assert.Equal(0u, Enumerable.Range(0, 128).Aggregate(0u, (sum, i) => unchecked(sum + (uint)Long(disk, bitmap + i * 4))));
+            bool Free(int block) => (Long(disk, bitmap + 4 + (block - 2) / 32 * 4) & (1 << ((block - 2) % 32))) != 0;
+            int lastData = 2 + dataSize / AmigaDisk.BlockSize - 1;
+            Assert.False(Free(2));
+            Assert.False(Free(lastData));
+            Assert.True(Free(lastData + 1));
+            Assert.False(Free(AmigaDisk.RootBlock));
+            Assert.False(Free(AmigaDisk.RootBlock + 1));
+            Assert.True(Free(AmigaDisk.Blocks - 1));
+            Assert.Equal("ColourClash", AmigaDisk.VolumeName("..."));
+        }
+
+        [Fact]
+        public void Amiga_BootDisk_LinePalettesAndLimits()
+        {
+            // A palette every 16 lines on 256 lines: the copper list waits past line 255
+            var planar = RandomImage(320, 256, 16, 3).ToAmigaPlanar();
+            var lines = new AmigaPlanarImage(320, 256, 4, AmigaScreenMode.Normal, planar.Palette, planar.Pixels,
+                Enumerable.Range(0, 16).Select(_ => planar.Palette).ToArray(), 16);
+            var disk = lines.ToBootDisk("lines");
+            var copper = Enumerable.Range(0, 1000).Select(i => Word(disk, 1024 + i * 2)).ToList();
+            int wrap = copper.IndexOf(0xFFDF);
+            Assert.True(wrap > 0 && copper[wrap + 1] == 0xFFFE);
+            Assert.Equal(0x0C07, copper[wrap + 2]);      // line 0x2C + 14 * 16 = 268
+            Assert.Throws<ArgumentException>(() => RandomImage(320, 257, 4, 1).ToAmigaPlanar().ToBootDisk("tall"));
+            Assert.Throws<ArgumentException>(() => RandomImage(336, 16, 4, 1).ToAmigaPlanar().ToBootDisk("wide"));
+            // Line palettes only on OCS/ECS images
+            var aga = RandomImage(320, 32, 256, 2).ToAmigaPlanar();
+            var agaLines = new AmigaPlanarImage(320, 32, 8, AmigaScreenMode.Normal, aga.Palette, aga.Pixels, new[] { aga.Palette, aga.Palette }, 16);
+            Assert.Throws<ArgumentException>(() => agaLines.ToBootDisk("aga lines"));
+        }
+
+        /// <summary>Copper list of a boot disk, from block 2 up to the end word.</summary>
+        static List<int> BootCopper(byte[] disk)
+        {
+            var copper = new List<int>();
+            for (int offset = 1024; ; offset += 4)
+            {
+                copper.Add(Word(disk, offset));
+                copper.Add(Word(disk, offset + 2));
+                if (copper[^2] == 0xFFFF && copper[^1] == 0xFFFE)
+                    return copper;
+            }
+        }
+
+        [Fact]
+        public void Amiga_BootDisk_Aga256()
+        {
+            var planar = RandomImage(320, 64, 256, 4).ToAmigaPlanar();
+            Assert.Equal(8, planar.Depth);
+            Assert.True(planar.NeedsAga);
+            var disk = planar.ToBootDisk("aga");
+            var copper = BootCopper(disk);
+            Assert.Equal(0x0211, copper[9]);             // BPLCON0: BPU3 (8 planes), color, ECSENA
+            Assert.Equal(0x0000, copper[13]);            // BPLCON2
+            Assert.Equal(7, Word(disk, 26));             // 8 planes
+            int copperPlanes = Word(disk, 28) / 2;
+            Assert.Equal(0xFC, copper[copperPlanes + 7 * 4]); // BPL8PTH
+
+            // Palette: for every bank of 32 colors BPLCON3 with the bank, high nibbles, BPLCON3 with LOCT, low nibbles
+            int palette = copperPlanes + 8 * 4;
+            for (int bank = 0; bank < 8; bank++)
+            {
+                int start = palette + bank * 132;
+                Assert.Equal(new[] { 0x0106, 0x0C00 | (bank << 13) }, copper.GetRange(start, 2));
+                Assert.Equal(new[] { 0x0106, 0x0E00 | (bank << 13) }, copper.GetRange(start + 66, 2));
+                for (int i = 0; i < 32; i++)
+                {
+                    int rgb = planar.Palette[bank * 32 + i];
+                    Assert.Equal(new[] { 0x0180 + i * 2, AmigaExport.Color12(rgb) }, copper.GetRange(start + 2 + i * 2, 2));
+                    Assert.Equal(new[] { 0x0180 + i * 2, AmigaExport.Color12Low(rgb) }, copper.GetRange(start + 68 + i * 2, 2));
+                }
+            }
+            Assert.Equal(new[] { 0x0106, 0x0C00, 0xFFFF, 0xFFFE }, copper.GetRange(palette + 8 * 132, 4));
+            var planes = planar.ToRawPlanes(false, 16);
+            int planesOffset = Long(disk, 18);
+            Assert.Equal(planes, disk[(1024 + planesOffset)..(1024 + planesOffset + planes.Length)]);
+        }
+
+        [Fact]
+        public void Amiga_BootDisk_Aga64AndHam8()
+        {
+            // Palette moves of a boot disk: from the end of the bitplane moves to the end of the copper list
+            static List<int> Palette(AmigaPlanarImage image)
+            {
+                var disk = image.ToBootDisk("test");
+                var copper = BootCopper(disk);
+                int start = Word(disk, 28) / 2 + image.Depth * 4;
+                return copper.GetRange(start, copper.Count - start - 2);
+            }
+
+            // 64 colors: 6 planes with KILLEHB, 2 banks of 32 colors
+            var colors64 = RandomImage(320, 16, 64, 5).ToAmigaPlanar();
+            Assert.Equal(6, colors64.Depth);
+            Assert.True(colors64.NeedsAga);
+            var copper = BootCopper(colors64.ToBootDisk("64"));
+            Assert.Equal(0x6201, copper[9]);
+            Assert.Equal(0x0200, copper[13]);
+            var palette = Palette(colors64);
+            Assert.Equal(2 * 132 + 2, palette.Count);
+            Assert.Equal(new[] { 0x0106, 0x2E00 }, palette.GetRange(132 + 66, 2));
+
+            // HAM8: 8 planes with HAM, the 64 base colors
+            var ham8 = new AmigaPlanarImage(320, 16, 8, AmigaScreenMode.Ham8, colors64.Palette, new byte[320 * 16]);
+            copper = BootCopper(ham8.ToBootDisk("ham8"));
+            Assert.Equal(0x0A11, copper[9]);
+            Assert.Equal(0x0000, copper[13]);
+            Assert.Equal(palette, Palette(ham8));
+
+            // 32 colors stay OCS/ECS: 12 bit color moves only
+            var colors32 = RandomImage(320, 16, 32, 6).ToAmigaPlanar();
+            Assert.False(colors32.NeedsAga);
+            Assert.Equal(0x5200, BootCopper(colors32.ToBootDisk("32"))[9]);
+            palette = Palette(colors32);
+            Assert.Equal(64, palette.Count);
+            Assert.Equal(Enumerable.Range(0, 32).Select(i => 0x0180 + i * 2), Enumerable.Range(0, 32).Select(i => palette[i * 2]));
+        }
+
+        [Fact]
+        public void Amiga_AsmOneViewer_Aga()
+        {
+            var planar = RandomImage(320, 64, 256, 7).ToAmigaPlanar();
+            var source = planar.ToAsmOneViewer("pic", "pic.s");
+            Assert.Contains("; AGA, lores PAL, 320x64, 8 planes, Normal, 1x fetch", source);
+            Assert.Contains("$0100,$0211,$0102,$0000,$0104,$0000", source);
+            Assert.Contains("$01fc,$0000", source);
+            Assert.Contains("BPLCON3: bank 7, low nibbles", source);
+            Assert.Contains("LoadView(NULL)", source);
+            Assert.Contains("LoadView: the saved view", source);
+            // OCS/ECS: 12 bit palette only
+            var ocs = RandomImage(320, 64, 16, 8).ToAmigaPlanar().ToAsmOneViewer("pic", "pic.s");
+            Assert.Contains("; OCS/ECS, lores PAL", ocs);
+            Assert.DoesNotContain("BPLCON3: bank", ocs);
+        }
+
         // ---------------------------------------------------------------- Amstrad CPC
 
         [Fact]

@@ -111,6 +111,24 @@ namespace XUnitTester
         }
 
         [Fact]
+        public void Amiga_BootBlock_MatchesSource()
+        {
+            var vasm = FindTool("VASM_M68K", "vasmm68k_mot");
+            Assert.SkipWhen(vasm == null, "vasm (vasmm68k_mot) not found: set VASM_M68K");
+            var folder = TempFolder();
+            try
+            {
+                File.WriteAllText(Path.Combine(folder, "boot.s"), AmigaDisk.BootSource.Replace("\r\n", "\n"));
+                Run(vasm!, folder, "-Fbin", "-no-opt", "-quiet", "-o", "boot.bin", "boot.s");
+                Assert.Equal(AmigaDisk.BootCode.ToArray(), File.ReadAllBytes(Path.Combine(folder, "boot.bin")));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
         public void Amiga_AgaData_Assembles()
         {
             var vasm = FindTool("VASM_M68K", "vasmm68k_mot");

@@ -625,13 +625,14 @@ An export writes **data only**; the programs that show the data are the [viewers
 A viewer is a program that shows the exported data. Viewers are kept apart from the exports (namespace
 `ColourClashNet.Export.Viewers`, `ViewerRegistry`, pipeline step `Viewer`, menu **Export > Viewers**): each one names the
 export format of the data it reads, and the viewer step writes only the program, except where noted "(included)": the
-ZX Spectrum BASIC viewer writes a tape and the C64 BASIC loaders a `.d64` disk, each with the program and the data, ready to
-load in an emulator.
-Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
+ZX Spectrum BASIC viewer writes a tape, the C64 BASIC loaders a `.d64` disk, the CPC BASIC loader a `.dsk` disk and the Amiga boot disk viewer
+an `.adf`, each with the program and the data, ready to load in an emulator.
+Assembly viewers for every platform, BASIC viewers for the 8 bit machines, and a bootable disk for the Amiga.
 
 | Id | Language | Data (export) | What it does |
 |-|-|-|-|
-| `Amiga.AsmOne` | AsmOne | `Amiga.AsmOne` | includes the data; copper list with palette and line palettes; OCS/ECS lores (32 colors, EHB, HAM6) |
+| `Amiga.AsmOne` | AsmOne | `Amiga.AsmOne` | includes the data; copper list with palette and line palettes; lores up to 320x256: OCS/ECS (32 colors, EHB, HAM6) and AGA (64-256 colors, HAM8, 24 bit palette); `LoadView` before and after, so it also runs from an AGA Workbench |
+| `Amiga.Adf` | 68000 boot block | (included) | bootable 880 KB disk for DF0:, no assembler needed: the boot block loads the copper list and the bitplanes from the disk and shows them; lores up to 320x256: OCS/ECS (32 colors, EHB, HAM6, any Kickstart from 1.2) and AGA (64-256 colors, HAM8, 24 bit palette: A1200, A4000, CD32); the left mouse button goes on with the boot (empty OFS volume, AmigaDOS shell) |
 | `AtariSt.Devpac` | Devpac / vasm | `AtariSt.Devpac` | includes the data; GEMDOS program: resolution, palette, copy to the screen, a key quits and restores |
 | `C64.Acme` | ACME | `C64.Acme` | includes the data at $2000, BASIC stub (`RUN`) |
 | `C64.Basic` | BASIC V2 | (included) | `.d64` disk ready for `LOAD"*",8` and `RUN` (or the emulator autostart): the BASIC loader, then the picture (`PIC`, the `C64.Prg` binary) read with `LOAD"PIC",8,1`; VIC bank 1, color RAM copy; `.bas` listing |
@@ -651,6 +652,17 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
   The tests find the assemblers through `VASM_M68K` / `ACME` or the PATH and are skipped without them; the CI builds both
   from source. Not checked: the sjasmplus sources. Run on emulators: the ZX Spectrum tape, the C64 BASIC bitmap
   viewer and the CPC BASIC disk (MAME `cpc6128`); no viewer has been run on a real machine.
+- **Amiga boot disk** (`AmigaDisk`): the boot block source is in `AmigaDisk.BootSource` and its bytes in
+  `AmigaDisk.BootCode` (`TestAssemblers` assembles the source with vasm and compares them). Tried in FS-UAE (A500 with the
+  free AROS Kickstart replacement): HAM6, EHB, 32 colors and line palettes, then the mouse button and the AROS shell.
+  On an A1200 (AGA): 256 colors, 64 colors and HAM8 with the 24 bit palette (every captured color is a palette
+  color), HAM6, then the mouse button and the AROS shell. Not tried with a Commodore Kickstart or on a real Amiga.
+- **AGA in the Amiga viewers**: lores with the 1x fetch (`FMODE` = 0) whatever the alignment of the data; 7-8 planes set
+  `BPLCON0` BPU3, 6 planes without EHB set `BPLCON2` KILLEHB, the palette goes in banks of 32 colors through `BPLCON3`
+  (high nibbles, then low nibbles with LOCT). Every copper list also writes `BPLCON3`, `BPLCON4` and `FMODE` with the
+  OCS/ECS values, which OCS ignores. Line palettes stay OCS/ECS only. The register values were written from memory and
+  checked in FS-UAE only (to verify on a real AGA Amiga). The AsmOne viewer was checked with the GNU assembler (code part
+  only), not with AsmOne or vasm.
 
 ### Logging
 `LogMan` (project `ColourClashSupport`) writes every message to `System.Diagnostics.Trace`, to a rolling NLog file
