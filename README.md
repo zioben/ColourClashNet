@@ -7,8 +7,14 @@ using color quantization, palette reduction, hardware specific video mode emulat
 ![Alt text](./Images/Readme/ColourClash.jpg?raw=true)
 
 ## Purposes
-These tools can be used to create displayable images for old computer video modes, using various color reduction algorithms, color quantization, and dithering.
-They can also extract sprites and tiles (blobs) from sprite sheets.
+These tools can be used to:
+- create displayable images for old computer and console video modes, using color reduction algorithms,
+  color quantization and dithering (IBM PC, Commodore 64, Amiga, Atari ST, Amstrad CPC, ZX Spectrum, tile based consoles);
+- turn images into text art (ASCII, CP437, PETSCII, ATASCII, block mosaics, braille);
+- extract sprites (blobs) from sprite sheets, stack or pack them, and split the frames into shared parts;
+- cut backgrounds into tiles stored once;
+- export the results as machine data and source code, with separate viewer programs (assembly and BASIC);
+- chain every step in JSON pipelines, run from the application or from the command line.
 
 ## Reduction recipe
 To reduce colors on source images for old systems' video mode we need to know:
@@ -21,8 +27,8 @@ Old systems usually have 3 channels with 3 or 4-bit for color, for a total of 51
 ## Solution structure
 | Project | Target | Content |
 |-|-|-|
-| `ColourClashLib` | net10.0 | Core library: packed colors, color spaces (RGB, HSV, LAB, GRAY), palettes, histograms, quantization, color transformations, dithering, tiles, image load/save (SkiaSharp), indexed BMP and Amiga bitplane export |
-| `ColourClashProcessing` | net10.0 | Image processing: global color threshold, run length extraction, blob (connected component) detection and sprite export |
+| `ColourClashLib` | net10.0 | Core library: packed colors, color spaces (RGB, HSV, LAB, GRAY), palettes, histograms, quantization, color transformations, dithering, tiles, text art, image load/save (SkiaSharp), machine data and source code export (`Export/`), viewers (`Export/Viewers/`) |
+| `ColourClashProcessing` | net10.0 | Image processing: global color threshold, morphological operators, run length extraction, blob (connected component) detection, stacking and packing with ROI maps, frame parts, background tiles, JSON pipelines (`Pipeline/`) |
 | `ColourClashSupport` | net10.0 | Logging facade (`LogMan`) over NLog, Trace and a UI event |
 | `ColourClashDrawings` | net10.0-windows | WinForms components: zoomable bitmap renderer, coordinate and mouse managers, processing pipeline manager, `ColorAnalyzer` control, GDI+ conversions |
 | `ColourClashNet` | net10.0-windows | Main WinForms application (one `ColorAnalyzer` per tab) |
@@ -111,7 +117,7 @@ instead of an exception. Presets can be saved and loaded as JSON with `Transform
 ```csharp
 TransformOptionsSerializer.Save(transform.Options, "c64-multicolor.json");
 var preset = TransformOptionsSerializer.Load("c64-multicolor.json");
-var transform2 = ColorTransformBase.CreateColorTransformInterface(preset);
+var transform2 = ColorTransformBase.CreateTransform(preset);
 ```
 
 The UI pipeline (background removal, quantization, transformation) is described by `PipelineOptions`.
@@ -155,7 +161,9 @@ Processing algorithms don't support alpha channels: the alpha channel is discard
 and odd widths are padded to an even number of columns.
 
 ## To do
-A lot of stuff, like sprite masking, raw data export for every system and assembly code generation.
+- Sprites and sprite overlays (set aside for now).
+- The viewers have not been run on real machines or emulators, and the sjasmplus sources are not assembled by the tests.
+- Hardware details written from memory (some palettes and layouts) are still to be checked against references.
 
 
 ## Support
@@ -502,8 +510,9 @@ Every step accepts an optional `Label`. Relative paths are relative to the folde
   (step events, progress of the transformations, cancellation; errors are returned in the result).
 
 Ready to run examples are in [`ColourClash/PipelineExamples`](./ColourClash/PipelineExamples/README.md), copied next to
-the executables at every build: common transformations, blob processing, regions of interest and combos
-(e.g. one photo for four platforms, sprites to the Game Boy palette).
+the executables at every build: common transformations, text art, consoles, exports and viewers, blob processing and
+packing, frame parts, background tiles, regions of interest and combos (e.g. one photo for four platforms, sprites to the
+Game Boy palette).
 
 **Command line** (`ColourClash` project, executable `ColourClashNetCli`):
 ```bash
@@ -593,9 +602,8 @@ An export writes **data only**; the programs that show the data are the [viewers
 | `C64.Raw` | `.bitmap`, `.screen`, `.color` |
 | `C64.Prg` | binary loaded at $5C00 (screen, bitmap at $6000, color RAM, background) for the BASIC viewer |
 | `C64.Acme` | ACME `!byte` source |
-| `C64Text.Prg`, `C64Text.Acme` | PETSCII text screen: binary at $C000 for the BASIC viewer, ACME source |
-| `Console.Binary`, `Console.C` | tiles, map and palettes of the tile based consoles (see [Consoles](#consoles-tiles-and-palettes)) |
 | `C64Text.Prg`, `C64Text.Acme` | PETSCII text screen: binary at $C000 for the BASIC viewer (codes, colors, background, the two multicolor colors), ACME source |
+| `Console.Binary`, `Console.C` | tiles, map and palettes of the tile based consoles (see [Consoles](#consoles-tiles-and-palettes)) |
 | `Zx.Scr`, `Zx.Tap`, `Zx.Sjasm` | 6912 byte `.scr`; tape with the screen as a CODE block (`LOAD "name" SCREEN$`); sjasmplus source |
 | `Cpc.Scr`, `Cpc.Raw`, `Cpc.Sjasm` | 16 KB screen with AMSDOS header, raw screen, sjasmplus source |
 

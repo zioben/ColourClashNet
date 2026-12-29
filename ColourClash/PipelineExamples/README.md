@@ -28,6 +28,7 @@ from the run page (artifact `sample-pipeline-results`).
 |-|-|
 | `Images/sprite-sheet.png` | 10 sprites on a magenta background, plus two 1-2 pixel specks (removed by the size filters) |
 | `Images/photo.png` | Photo used by the transformation, region and combo examples |
+| `Images/tiled-background.png` | Background made of repeated pieces, used by the background tiles example |
 
 ## Pipelines
 
@@ -88,6 +89,17 @@ The `Export` steps write the data, the `Viewer` steps the programs that show the
 |-|-|
 | `extract-sprites.json` | Every sprite saved as a PNG in `output/sprites`, plus all sprites stacked |
 | `big-sprites-only.json` | Only the sprites of at least 24x24 pixels (size filters) |
+| `pack-sprites.json` | Sprites packed on the smallest sheet, saved as PNG with the ROI maps of the source and of the sheet |
+
+### Frame parts (`FrameParts` and `FramePartsRebuild` steps)
+| File | Result |
+|-|-|
+| `frame-parts.json` | Sprites stacked, split into parts stored once (packed part sheet and JSON descriptor), then rebuilt from them as a check |
+
+### Background tiles (`BackgroundTiles` and `BackgroundTilesRebuild` steps)
+| File | Result |
+|-|-|
+| `background-tiles.json` | Background cut into 16x16 tiles stored once (flips allowed): tile sheet and JSON descriptor, then rebuilt as a check |
 
 ### Regions of interest
 | File | Result |
@@ -106,6 +118,7 @@ The `Export` steps write the data, the `Viewer` steps the programs that show the
 
 ## Writing a pipeline
 - Start from a template: `ColourClashNetCli template C64 > my-pipeline.json` (`ColourClashNetCli list` shows the names).
-- Steps: `Load`, `Crop`, `Resize`, `Roi`, `Transform`, `Blob`, `Save`; see the main README for their settings.
+- Steps: `Load`, `Crop`, `Resize`, `Roi`, `Transform`, `Blob`, `FrameParts`, `FramePartsRebuild`, `BackgroundTiles`,
+  `BackgroundTilesRebuild`, `Save`, `ExportText`, `Export`, `Viewer`; see the main README for their settings.
 - Colors are written as `"#RRGGBB"`; comments (`//`) and trailing commas are allowed.
 - Relative paths are relative to the folder of the pipeline file.
