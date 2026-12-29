@@ -1,0 +1,30 @@
+// Background tiles: the backgrounds (blobs) of an image are cut into 16x16 tiles, every different tile is stored once
+// (flips allowed). The tile sheet and its descriptor (JSON) are saved; the last steps rebuild the image as a check.
+{
+  "Version": 1,
+  "Name": "Background tiles",
+  "Steps": [
+    { "$type": "Load", "File": "../Images/tiled-background.png" },
+    {
+      "$type": "BackgroundTiles",
+      "Options": {
+        "TileWidth": 16,
+        "TileHeight": 16,
+        "AllowFlipX": true,
+        "AllowFlipY": true,
+        "AllowRotate": false,
+        "MaxTileError": 0,
+        "OffsetMode": "Blob",
+        "Threshold": { "BackgroundColors": [ "#FF00FF" ], "Tolerance": 0 },
+        "MinBlobArea": 256,
+        "TilesPerRow": 16,
+        "Padding": 0,
+        "BackgroundColor": "#FF00FF"
+      },
+      "MapFile": "output/background-tiles.json"
+    },
+    { "$type": "Save", "File": "output/background-tiles-sheet.png" },
+    { "$type": "BackgroundTilesRebuild", "MapFile": "output/background-tiles.json" },
+    { "$type": "Save", "File": "output/background-tiles-rebuilt.png" }
+  ]
+}
