@@ -430,7 +430,8 @@ different tile once (`BackgroundTilesOptions`):
 - `OffsetMode`: `Blob` puts every blob on one grid, at the offset (0 to the tile size) that needs the fewest new tiles,
   and every cell of the grid is a placement (a tile map per blob, with the empty tile where the blob has no pixel);
   `Tile` keeps the rows of that grid but shifts every tile along its row to reuse stored tiles (dynamic programming:
-  fewer tiles, but not a regular grid, and the tiles may overlap);
+  fewer tiles, but not a regular grid, and the tiles may overlap; up to 4 passes over the image, each knowing the
+  cells the previous one used);
 - no background color (`Threshold.BackgroundColors` empty, the default): the whole image is one background, cut
   into tiles like a single blob (a screen or a level map); with background colors the blobs are the backgrounds;
 - the pixels outside the blobs are irrelevant: a border cell matches any tile with the same pixels where the blob is,
@@ -451,11 +452,11 @@ Measured on a 1666x3272 sheet of 15 arcade backgrounds (184 colors, 5021 non emp
 | no flips, `Blob` offsets | 1909 | 38.0% | 0 |
 | flips, `Blob` offsets (default) | 1785 | 35.6% | 0 |
 | flips and rotations | 1784 | 35.5% | 0 |
-| flips, `Tile` offsets | 1475 | 29.2% | 0 |
+| flips, `Tile` offsets | 1452 | 28.6% | 0 |
 | flips, `MaxTileError` 4 / 16 | 1735 / 1608 | 34.6% / 32.0% | 212 / 3038 pixels |
-| 8x8, flips, `Blob` / `Tile` offsets | 6244 / 5096 | 32.0% / 25.9% | 0 |
+| 8x8, flips, `Blob` / `Tile` offsets | 6244 / 4930 | 32.0% / 25.0% | 0 |
 
-About 2 s per sheet. See `docs/BackgroundTiles-plan.md`.
+About 2 s per sheet with `Blob` offsets, 3-4 s with `Tile` offsets. See `docs/BackgroundTiles-plan.md`.
 
 ### Pipelines
 A pipeline is a JSON file with an ordered list of steps; each step works on the image produced by the previous one.

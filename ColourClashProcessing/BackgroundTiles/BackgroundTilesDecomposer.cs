@@ -101,6 +101,9 @@ namespace ColourClashProcessing.BackgroundTiles
             public readonly List<int> Partial = new();
             // Hashes of every transform of every tile, for the offset search
             public readonly HashSet<ulong> Known = new();
+            // Tile offsets: full cells chosen by the previous pass (hash, uses) and by this pass
+            public Dictionary<ulong, int>? Prior;
+            public readonly Dictionary<ulong, int> Chosen = new();
 
             public int N => Tw * Th;
 
@@ -270,31 +273,46 @@ namespace ColourClashProcessing.BackgroundTiles
                 else if (!FindBackgrounds(image, options, label, backgrounds, token))
                     return null;
 
-                var state = new State
+                var src = image.GetMatrix();
+                var transforms = CreateTransforms(options);
+                State? state = null;
+                List<TilePlacement>? placements = null;
+                Dictionary<ulong, int>? prior = null;
+                // Tile offsets: every pass after the first knows the cells the previous solution used, and how often,
+                // so a row can prefer the cells used elsewhere; the solution with the fewest tiles is kept
+                int passes = options.OffsetMode == TileOffsetMode.Tile ? MaxShiftPasses : 1;
+                for (int pass = 0; pass < passes; pass++)
                 {
-                    Options = options,
-                    Src = image.GetMatrix(),
-                    Label = label,
-                    W = w,
-                    H = h,
-                    Tw = options.TileWidth,
-                    Th = options.TileHeight,
-                    Transforms = CreateTransforms(options),
-                };
-                // Tile 0: the empty tile
-                state.Tiles.Add(new Tile { Pix = new int[state.N], Mask = new bool[state.N] });
-
-                var placements = new List<TilePlacement>();
-                foreach (var b in backgrounds)
-                {
-                    token.ThrowIfCancellationRequested();
-                    ChooseOffset(state, b, token);
-                    if (options.OffsetMode == TileOffsetMode.Blob)
-                        PlaceGrid(state, b, placements);
-                    else
-                        PlaceShifted(state, b, placements);
+                    var current = new State
+                    {
+                        Options = options,
+                        Src = src,
+                        Label = label,
+                        W = w,
+                        H = h,
+                        Tw = options.TileWidth,
+                        Th = options.TileHeight,
+                        Transforms = transforms,
+                        Prior = prior,
+                    };
+                    // Tile 0: the empty tile
+                    current.Tiles.Add(new Tile { Pix = new int[current.N], Mask = new bool[current.N] });
+                    var currentPlacements = new List<TilePlacement>();
+                    foreach (var b in backgrounds)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        ChooseOffset(current, b, token);
+                        if (options.OffsetMode == TileOffsetMode.Blob)
+                            PlaceGrid(current, b, currentPlacements);
+                        else
+                            PlaceShifted(current, b, currentPlacements);
+                    }
+                    LogMan.Trace(sC, sM, $"{options.OffsetMode} offsets, pass {pass + 1} : {currentPlacements.Count} placements, {current.Tiles.Count - 1} tiles");
+                    if (state != null && current.Tiles.Count >= state.Tiles.Count)
+                        break;
+                    (state, placements, prior) = (current, currentPlacements, current.Chosen);
                 }
-                LogMan.Debug(sC, sM, $"{options.OffsetMode} offsets : {placements.Count} placements, {state.Tiles.Count - 1} tiles ({state.Transforms.Count} transforms)");
+                LogMan.Debug(sC, sM, $"{options.OffsetMode} offsets : {placements!.Count} placements, {state!.Tiles.Count - 1} tiles ({state.Transforms.Count} transforms)");
 
                 var result = BuildResult(image, state, backgrounds, placements, imageRois);
                 timer.Stop();
@@ -459,6 +477,9 @@ namespace ColourClashProcessing.BackgroundTiles
         // Most cells dropped and solved again in a row of shifted tiles
         const int MaxShiftRounds = 64;
 
+        // Most passes over the whole image with tile offsets
+        const int MaxShiftPasses = 4;
+
         static void PlaceShifted(State s, Background b, List<TilePlacement> placements)
         {
             int tw = s.Tw, th = s.Th, n = s.N;
@@ -555,7 +576,8 @@ namespace ColourClashProcessing.BackgroundTiles
                 for (int i = 0; i < count; i++)
                 {
                     ulong h = hashes[i];
-                    cost[i] = baseCost[i] + (!valid[i] ? 0 : h == 0 ? 1 : s.FullIndex.ContainsKey(h) ? 0 : 1.0 / repeats[h]);
+                    cost[i] = baseCost[i] + (!valid[i] ? 0 : h == 0 ? 1 : s.FullIndex.ContainsKey(h) ? 0
+                        : s.Prior == null ? 1.0 / repeats[h] : 1.0 / s.Prior.GetValueOrDefault(h, 1));
                 }
                 var bestStarts = Solve();
                 double bestTiles = NewTiles(bestStarts);
@@ -581,8 +603,10 @@ namespace ColourClashProcessing.BackgroundTiles
                     if (tiles < bestTiles)
                         (bestStarts, bestTiles) = (starts, tiles);
                 }
-                foreach (int x in bestStarts!)
+                foreach (int x in bestStarts)
                 {
+                    if (hashes[x - first] != 0)
+                        s.Chosen[hashes[x - first]] = s.Chosen.GetValueOrDefault(hashes[x - first]) + 1;
                     s.Cell(x, y, b.Index, pix, mask, out int opaque);
                     placements.Add(Place(s, x, y, s.Match(pix, mask, opaque), b));
                 }

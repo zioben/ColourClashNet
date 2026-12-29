@@ -102,11 +102,12 @@ pieces of backgrounds and a few small labels). Prototype in Python, exact matche
   matched during this search, so a border cell that would match only at another offset is not seen).
 - `Tile` offsets: per row, dynamic programming over the start columns; a new cell first shares its cost with its
   copies in the row, then the cells used once are dropped one by one and the row is solved again while it needs
-  fewer tiles. Only horizontal shifts.
+  fewer tiles. Only horizontal shifts. Up to 4 passes over the whole image: each pass knows the cells the previous
+  one used and how often (a cell used n times costs 1/n), the pass with the fewest tiles is kept.
 - Pipeline steps `BackgroundTiles` and `BackgroundTilesRebuild`, example `PipelineExamples/BackgroundTiles/`
   (synthetic image `Images/tiled-background.png`), tests `TestBackgroundTiles`.
 - UI: tab R.Eng., group **Background Tiles** (tile size, flips, rotate, offset mode, max error); **Save Blobs** saves
   `{prefix}Tiles.png` and `{prefix}Tiles.json`. Not tried: the UI runs on Windows only.
-- Owner's sheet (16x16, flips): 35.6% of the cells stored with `Blob` offsets, 29.2% with `Tile` offsets, error 0.
+- Owner's sheet (16x16, flips): 35.6% of the cells stored with `Blob` offsets, 28.6% with `Tile` offsets, error 0.
 - Owner's request: with no background color (the default of `BackgroundTilesOptions.Threshold`) the whole image is
   one background, cut into tiles like a single blob; the UI does it when no background color is picked.
