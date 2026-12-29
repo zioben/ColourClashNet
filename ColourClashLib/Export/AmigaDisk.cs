@@ -33,7 +33,7 @@ namespace ColourClashNet.Export
         /// Exec runs the code at offset 12 with <c>a6</c> = ExecBase and <c>a1</c> = the trackdisk request.
         /// </summary>
         public const string BootSource = """
-            ; ColourClashNet Amiga boot block viewer (OCS/ECS).
+            ; ColourClashNet Amiga boot block viewer (OCS/ECS and AGA: the copper list sets the display registers).
             ; Exec runs the boot block at offset 12 with a6 = ExecBase and a1 = the trackdisk IOStdReq.
             ; The tool fills the parameters, then writes the data (copper list, then the bitplanes) from disk offset 1024.
             ; The code allocates chip RAM, reads the data, writes the bitplane pointers in the copper list and starts it;
@@ -279,24 +279,27 @@ namespace ColourClashNet.Export
         /// Boot disk viewer: an <c>.adf</c> to put in DF0:, whose boot block shows the image with a copper list
         /// (bitplane pointers, palette, line palettes) until the left mouse button, then goes on with the AmigaDOS boot.
         /// <para/>
-        /// OCS/ECS lores PAL only: up to 5 planes, EHB or HAM6, at most 320x256; any Kickstart from 1.2.
+        /// Lores PAL up to 320x256, 1x fetch. OCS/ECS images (up to 32 colors, EHB, HAM6, line palettes) boot with any
+        /// Kickstart from 1.2; AGA images (64-256 colors, HAM8, 24 bit palette) need an AGA Amiga (A1200, A4000, CD32).
         /// </summary>
-        /// <exception cref="ArgumentException">The image needs AGA, hires or more than 256 lines.</exception>
+        /// <exception cref="ArgumentException">The image is wider than 320 pixels, taller than 256 lines, or has AGA line palettes.</exception>
         public static byte[] ToBootDisk(this AmigaPlanarImage image, string volumeName, DateTime? date = null)
         {
-            var (diwStop, ddfStop, bplcon0, colors) = image.LoresDisplay("Amiga boot disk");
+            var (diwStop, ddfStop, bplcon0, bplcon2, colors, aga) = image.LoresDisplay("Amiga boot disk");
             int bytesPerRow = image.BytesPerRow(16);
             int modulo = bytesPerRow - (image.Width + 15) / 16 * 2;
 
             var copper = new List<int>
             {
                 0x008E, 0x2C81, 0x0090, diwStop, 0x0092, 0x0038, 0x0094, ddfStop,
-                0x0100, bplcon0, 0x0102, 0, 0x0104, 0, 0x0108, modulo, 0x010A, modulo,
+                0x0100, bplcon0, 0x0102, 0, 0x0104, bplcon2, 0x0108, modulo, 0x010A, modulo,
             };
+            foreach (var (register, value, _) in AmigaViewers.ResetMoves)
+                copper.AddRange(new[] { register, value });
             int copperPlanes = copper.Count * 2;
             for (int p = 0; p < image.Depth; p++)
                 copper.AddRange(new[] { 0xE0 + p * 4, 0, 0xE2 + p * 4, 0 });
-            foreach (var (first, second, _) in image.CopperPalettes(colors))
+            foreach (var (first, second, _) in image.CopperPalettes(colors, aga))
                 copper.AddRange(new[] { first, second });
             copper.AddRange(new[] { 0xFFFF, 0xFFFE });
 

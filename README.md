@@ -629,8 +629,8 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines, and a
 
 | Id | Language | Data (export) | What it does |
 |-|-|-|-|
-| `Amiga.AsmOne` | AsmOne | `Amiga.AsmOne` | includes the data; copper list with palette and line palettes; OCS/ECS lores (32 colors, EHB, HAM6) |
-| `Amiga.Adf` | 68000 boot block | (included) | bootable 880 KB disk for DF0:, no assembler needed: the boot block loads the copper list and the bitplanes from the disk and shows them; OCS/ECS lores (32 colors, EHB, HAM6), any Kickstart from 1.2; the left mouse button goes on with the boot (empty OFS volume, AmigaDOS shell) |
+| `Amiga.AsmOne` | AsmOne | `Amiga.AsmOne` | includes the data; copper list with palette and line palettes; lores up to 320x256: OCS/ECS (32 colors, EHB, HAM6) and AGA (64-256 colors, HAM8, 24 bit palette); `LoadView` before and after, so it also runs from an AGA Workbench |
+| `Amiga.Adf` | 68000 boot block | (included) | bootable 880 KB disk for DF0:, no assembler needed: the boot block loads the copper list and the bitplanes from the disk and shows them; lores up to 320x256: OCS/ECS (32 colors, EHB, HAM6, any Kickstart from 1.2) and AGA (64-256 colors, HAM8, 24 bit palette: A1200, A4000, CD32); the left mouse button goes on with the boot (empty OFS volume, AmigaDOS shell) |
 | `AtariSt.Devpac` | Devpac / vasm | `AtariSt.Devpac` | includes the data; GEMDOS program: resolution, palette, copy to the screen, a key quits and restores |
 | `C64.Acme` | ACME | `C64.Acme` | includes the data at $2000, BASIC stub (`RUN`) |
 | `C64.Basic` | BASIC V2 | `C64.Prg` | `LOAD "NAME",8,1`, VIC bank 1, color RAM copy (tokenized `.prg` and `.bas`) |
@@ -652,7 +652,14 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines, and a
 - **Amiga boot disk** (`AmigaDisk`): the boot block source is in `AmigaDisk.BootSource` and its bytes in
   `AmigaDisk.BootCode` (`TestAssemblers` assembles the source with vasm and compares them). Tried in FS-UAE (A500 with the
   free AROS Kickstart replacement): HAM6, EHB, 32 colors and line palettes, then the mouse button and the AROS shell.
-  Not tried with a Commodore Kickstart or on a real Amiga.
+  On an A1200 (AGA): 256 colors, 64 colors and HAM8 with the 24 bit palette (every captured color is a palette
+  color), HAM6, then the mouse button and the AROS shell. Not tried with a Commodore Kickstart or on a real Amiga.
+- **AGA in the Amiga viewers**: lores with the 1x fetch (`FMODE` = 0) whatever the alignment of the data; 7-8 planes set
+  `BPLCON0` BPU3, 6 planes without EHB set `BPLCON2` KILLEHB, the palette goes in banks of 32 colors through `BPLCON3`
+  (high nibbles, then low nibbles with LOCT). Every copper list also writes `BPLCON3`, `BPLCON4` and `FMODE` with the
+  OCS/ECS values, which OCS ignores. Line palettes stay OCS/ECS only. The register values were written from memory and
+  checked in FS-UAE only (to verify on a real AGA Amiga). The AsmOne viewer was checked with the GNU assembler (code part
+  only), not with AsmOne or vasm.
 
 ### Logging
 `LogMan` (project `ColourClashSupport`) writes every message to `System.Diagnostics.Trace`, to a rolling NLog file

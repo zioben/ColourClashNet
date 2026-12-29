@@ -226,7 +226,13 @@ namespace XUnitTester
             var viewer = planar.ToAsmOneViewer("pic", "pic.s");
             Assert.Contains("INCLUDE\t\"pic.s\"", viewer);
             Assert.Contains("$0100,$4200", viewer);
-            Assert.Throws<ArgumentException>(() => RandomImage(32, 2, 100, 8).ToAmigaPlanar().ToAsmOneViewer("x", "x.s"));
+            // AGA, 7 planes (100 colors): BPU 7, ECSENA, 24 bit palette in 4 banks
+            var agaImage = RandomImage(64, 16, 100, 8).ToAmigaPlanar();
+            Assert.Equal(7, agaImage.Depth);
+            var aga = agaImage.ToAsmOneViewer("x", "x.s");
+            Assert.Contains("$0100,$7201", aga);
+            Assert.Contains("BPLCON3: bank 3, low nibbles", aga);
+            Assert.Throws<ArgumentException>(() => RandomImage(336, 2, 4, 8).ToAmigaPlanar().ToAsmOneViewer("x", "x.s"));
         }
 
         // ---------------------------------------------------------------- C64

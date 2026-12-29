@@ -50,6 +50,11 @@ namespace ColourClashNet.Export
         public static int Color12(int rgb) => ((rgb.ToR() >> 4) << 8) | ((rgb.ToG() >> 4) << 4) | (rgb.ToB() >> 4);
 
         /// <summary>
+        /// Low nibbles of a 24 bit color, <c>$0rgb</c>: the word AGA loads with <c>BPLCON3</c> LOCT = 1 after <see cref="Color12"/>.
+        /// </summary>
+        public static int Color12Low(int rgb) => ((rgb.ToR() & 15) << 8) | ((rgb.ToG() & 15) << 4) | (rgb.ToB() & 15);
+
+        /// <summary>
         /// Palette file: 12 bit (big endian word <c>$0RGB</c> per color) or 24 bit (3 bytes R, G, B per color).
         /// With line palettes every group follows the previous one.
         /// </summary>
@@ -322,7 +327,7 @@ namespace ColourClashNet.Export
                     sb.Append($"{label}_hi:\t; AGA: high nibbles $0RGB (BPLCON3 LOCT = 0)\n");
                     AppendWords(sb, palettes[p].Select(Color12), options.ValuesPerLine);
                     sb.Append($"{label}_lo:\t; AGA: low nibbles $0rgb (BPLCON3 LOCT = 1)\n");
-                    AppendWords(sb, palettes[p].Select(c => ((c.ToR() & 15) << 8) | ((c.ToG() & 15) << 4) | (c.ToB() & 15)), options.ValuesPerLine);
+                    AppendWords(sb, palettes[p].Select(Color12Low), options.ValuesPerLine);
                 }
             }
             if (image.LinePalettes != null)

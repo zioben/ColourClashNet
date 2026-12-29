@@ -1,4 +1,5 @@
-// Amiga AGA: 256 colors, interleaved bitplanes and AsmOne data aligned for the 4x fetch mode, 24 bit palette.
+// Amiga AGA: 256 colors, interleaved bitplanes and AsmOne data aligned for the 4x fetch mode, 24 bit palette;
+// the AsmOne viewer and the boot disk viewer (an .adf for an AGA Amiga) show it with the 1x fetch.
 {
   "Version": 1,
   "Name": "Amiga AGA exports",
@@ -9,6 +10,8 @@
     { "$type": "Transform", "Options": { "$type": "Clustering", "MaxColors": 256, "TrainingLoops": 4 } },
     { "$type": "Export", "Format": "Amiga.Ilbm", "File": "output/amiga/aga256.iff" },
     { "$type": "Export", "Format": "Amiga.Ibpl", "File": "output/amiga/aga256.ibpl", "Options": { "PaletteBits": 24 } },
-    { "$type": "Export", "Format": "Amiga.AsmOne", "File": "output/amiga/aga256.s", "Options": { "Fetch": "X4", "Interleaved": true } }
+    { "$type": "Export", "Format": "Amiga.AsmOne", "File": "output/amiga/aga256.s", "Options": { "Fetch": "X4", "Interleaved": true } },
+    { "$type": "Viewer", "Format": "Amiga.AsmOne", "File": "output/amiga/aga256-viewer.s" },
+    { "$type": "Viewer", "Format": "Amiga.Adf", "File": "output/amiga/aga256.adf" }
   ]
 }

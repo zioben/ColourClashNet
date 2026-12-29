@@ -154,8 +154,11 @@ namespace ColourClashNet.Export
         /// <summary>Lines of every palette group of <see cref="LinePalettes"/>.</summary>
         public int LinesPerPalette { get; }
 
-        /// <summary>True when the image needs the AGA chipset (more than 6 planes, HAM8, 24 bit colors are not checked).</summary>
-        public bool NeedsAga => Depth > 6 || Mode == AmigaScreenMode.Ham8;
+        /// <summary>
+        /// True when the image needs the AGA chipset: more than 6 planes, 6 planes without EHB or HAM6 (64 colors), HAM8.
+        /// The 24 bit colors are not checked.
+        /// </summary>
+        public bool NeedsAga => Depth > 6 || Mode == AmigaScreenMode.Ham8 || (Depth == 6 && Mode == AmigaScreenMode.Normal);
 
         /// <summary>
         /// Bytes of a plane row, with the row rounded to <paramref name="alignmentBits"/> pixels (16 OCS, 32 / 64 AGA fetch modes).
