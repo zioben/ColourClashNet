@@ -70,6 +70,9 @@ jobs:
       - name: Validate sample pipelines
         run: dotnet run --project ColourClash/ColourClash.csproj --configuration Release --no-build -- validate ColourClash/PipelineExamples
 
+      - name: Validate showcase pipelines
+        run: dotnet run --project ColourClash/ColourClash.csproj --configuration Release --no-build -- validate Images/Showcase
+
       - name: Run sample pipelines
         run: dotnet run --project ColourClash/ColourClash.csproj --configuration Release --no-build -- run ColourClash/PipelineExamples
 

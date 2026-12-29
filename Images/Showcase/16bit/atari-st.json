@@ -1,0 +1,14 @@
+// Atari ST, 16 of 512 colors
+{
+  "Version": 1,
+  "Name": "Showcase: Atari ST, 16 of 512 colors",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim21.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 6, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Label": "512 color space", "Options": { "$type": "Quantization", "Mode": "RGB333" } },
+    { "$type": "Transform", "Label": "16 colors", "Options": { "$type": "Clustering", "MaxColors": 16, "Dithering": { "DitheringType": "Atkinson" } } },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Nearest" },
+    { "$type": "Save", "File": "atari-st.png" }
+  ]
+}

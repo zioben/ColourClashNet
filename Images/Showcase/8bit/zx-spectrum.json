@@ -1,0 +1,14 @@
+// ZX Spectrum, 2 colors per 8x8 attribute cell, normal and bright palettes
+{
+  "Version": 1,
+  "Name": "Showcase: ZX Spectrum, 2 colors per 8x8 attribute cell, normal and bright palettes",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim23.png" },
+    { "$type": "Resize", "Width": 0, "Height": 192, "Mode": "Average" },
+    { "$type": "Crop", "X": 16, "Y": 0, "Width": 256, "Height": 192 },
+    { "$type": "Transform", "Label": "more saturation", "Options": { "$type": "Hsv", "HueShift": 0, "SaturationFactor": 1.5, "BrightnessFactor": 1.1 } },
+    { "$type": "Transform", "Options": { "$type": "ZxSpectrum", "PaletteMode": "BothPalettes", "Autotune": "Detailed", "DitherLowColorImage": true, "DitherHighColorImage": true, "Dithering": { "DitheringType": "Ordered_4x4" } } },
+    { "$type": "Resize", "Width": 512, "Height": 0, "Mode": "Nearest" },
+    { "$type": "Save", "File": "zx-spectrum.png" }
+  ]
+}

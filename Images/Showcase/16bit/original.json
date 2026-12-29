@@ -1,0 +1,12 @@
+// original picture, 320x256
+{
+  "Version": 1,
+  "Name": "Showcase: original picture, 320x256",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim21.png" },
+    { "$type": "Resize", "Width": 0, "Height": 256, "Mode": "Average" },
+    { "$type": "Crop", "X": 32, "Y": 0, "Width": 320, "Height": 256 },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Nearest" },
+    { "$type": "Save", "File": "original.png" }
+  ]
+}

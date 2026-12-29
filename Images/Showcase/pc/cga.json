@@ -1,0 +1,13 @@
+// CGA mode 4, palette 0 high intensity, 4 colors
+{
+  "Version": 1,
+  "Name": "Showcase: CGA mode 4, palette 0 high intensity, 4 colors",
+  "Steps": [
+    { "$type": "Load", "File": "../Sources/kodim14.png" },
+    { "$type": "Resize", "Width": 320, "Height": 0, "Mode": "Average" },
+    { "$type": "Crop", "X": 0, "Y": 6, "Width": 320, "Height": 200 },
+    { "$type": "Transform", "Options": { "$type": "Cga", "VideoMode": "Mode4_0H", "Dithering": { "DitheringType": "Ordered_4x4" } } },
+    { "$type": "Resize", "Width": 640, "Height": 0, "Mode": "Nearest" },
+    { "$type": "Save", "File": "cga.png" }
+  ]
+}
