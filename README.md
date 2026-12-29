@@ -637,7 +637,7 @@ Assembly viewers for every platform, BASIC viewers for the 8 bit machines.
 | `C64Text.Basic` | BASIC V2 | `C64Text.Prg` | loads the binary at $C000 and copies it |
 | `C64Text.BasicData` | BASIC V2 | (included) | the screen in `DATA` lines: small data, no data file |
 | `Zx.Sjasm` | sjasmplus | `Zx.Sjasm` | includes the data, copies it to $4000, writes a `.sna` |
-| `Zx.Basic` | Sinclair BASIC | `Zx.Tap` | tape with `LOAD "name" SCREEN$` (autostart); put it before the screen tape (`copy /b loader.tap + photo.tap all.tap`) |
+| `Zx.Basic` | Sinclair BASIC | (included) | tape ready for `LOAD ""`: BASIC program (autostart) with `LOAD "" SCREEN$`, then the screen; `.bas` listing |
 | `Cpc.Sjasm` | sjasmplus | `Cpc.Sjasm` | includes the data; firmware calls for mode, inks and border; `SAVEBIN` for &4000 |
 | `Cpc.Basic` | Locomotive BASIC | `Cpc.Scr` | `MODE`, `INK`, `BORDER`, `LOAD "NAME.SCR",&C000` |
 
