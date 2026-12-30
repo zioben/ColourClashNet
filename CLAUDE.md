@@ -21,7 +21,8 @@ and exports of machine data and source code with separate viewers. See `README.m
 
 ## Language
 - The owner writes in Italian: answer in Italian.
-- Everything in the repository is in English: code, comments, XML docs, logs, commit messages, README, docs.
+- Everything in the repository is in English (code, comments, XML docs, logs, commit messages, docs), except
+  `README.it.md`, the Italian translation of `README.md`.
 
 ## Coding conventions
 - Local variables, parameters and fields: camelCase, the name only, no type prefixes (`val`, not `sVal`).
@@ -33,7 +34,7 @@ and exports of machine data and source code with separate viewers. See `README.m
 - XML docs on public types and members: short but precise, `<para/>` where needed.
 - Option records are immutable (`init`) and JSON serializable (polymorphic `$type`); a browsable property must never
   return its own type (the PropertyGrid would recurse without end; `TestOptionRecords` checks it): use a method instead.
-- Keep `README.md` up to date with every user visible change; plans go in `docs/` and get a progress note when done.
+- Keep `README.md` and `README.it.md` up to date, in step, with every user visible change; plans go in `docs/` and get a progress note when done.
 
 ## WinForms pitfalls
 - Do not split a UserControl or Form into extra partial files: the Visual Studio designer opens them and adds a
