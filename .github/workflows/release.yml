@@ -84,7 +84,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item README.md, LICENSE.txt publish/ColourClashNet
+          Copy-Item README.md, README.it.md, LICENSE.txt publish/ColourClashNet
           Compress-Archive -Path publish/ColourClashNet/* -DestinationPath "dist/ColourClashNet-v$($env:VERSION)-$($env:RUNTIME).zip"
           Get-ChildItem dist | Format-Table Name, Length
 

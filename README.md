@@ -1,3 +1,5 @@
+**English** | [Italiano](./README.it.md)
+
 # ColourClashNet - Work in progress
 [![CI](https://github.com/zioben/ColourClashNet/actions/workflows/ci.yml/badge.svg)](https://github.com/zioben/ColourClashNet/actions/workflows/ci.yml)
 
